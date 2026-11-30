@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import SalesReport from '../components/SalesReport'
 import CategoryTabs from '../components/inventory/CategoryTabs'
+import InventoryHistory from '../components/inventory/InventoryHistory'
 import InventoryTable from '../components/inventory/InventoryTable'
 import { useInventory } from '../hooks/useInventory'
 import { inventoryCategories } from '../types'
@@ -86,6 +87,9 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
             onSave={handleSave}
             onCancel={handleCancel}
           />
+        )}
+        {!inventory.loading && !inventory.error && (
+          <InventoryHistory items={inventory.items} category={inventory.category} />
         )}
       </section>
       <p className="manager-foot">Anything marked Restock needs more.</p>
