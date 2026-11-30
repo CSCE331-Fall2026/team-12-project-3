@@ -20,7 +20,9 @@ Managers can see the restock status, understand that restocking is additive, and
 The user interface should work on a variety of screen sizes, including mobile and desktop.
 ## Sprint 3
 **Goal:**
-Implement advanced functionality, such as predictive inventory counts, and translation feature
+Implement advanced features, such as predictive inventory counts, and automatic menu item translation.
+Fully flesh out the order menu, adding photos and better communicating size differences.
 **Outcome:**
-Customers can view the menu in at least 5 languages.
-Managers can access the new predictive model
+Customers can view the menu in at least 5 languages
+Each menu item on the menu has it's own image, pulled from the backend.
+Managers can access the new predictive model, and view how many items were sold per day.
