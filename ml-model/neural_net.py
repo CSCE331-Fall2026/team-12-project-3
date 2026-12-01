@@ -96,10 +96,12 @@ def train_model_cross_validation(
         df: pd.DataFrame,
         hidden_size: int = 64,
         layers: int = 2,
-        base_lr: float = 3e-4,
-        max_lr: float = 1e-3,
+        base_lr: float = 1e-3,
+        min_lr: float = 1e-5,
+        scaling_factor: float = 0.1,
+        patience: int = 10,
+        threshold: float = 1e-4,
         weight_decay: float = 1e-4,
-        step_size_up: int = 2
         ):
     folds = 5
     batch_size = 32
@@ -120,15 +122,15 @@ def train_model_cross_validation(
         optimizer = optim.AdamW(
             model.parameters(), 
             lr=base_lr, 
-            weight_decay=weight_decay
             )
-        scheduler = optim.lr_scheduler.CyclicLR(
-            optimizer, 
-            base_lr=base_lr, 
-            max_lr=max_lr, 
-            step_size_up=step_size_up, 
-            mode="exp_range"
-            )
+        scheduler = optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer,
+            factor=scaling_factor,
+            patience=patience,
+            min_lr=min_lr,
+            threshold=threshold,
+            eps=weight_decay,
+        )
 
         train_df, test_df = df.iloc[train_i], df.iloc[test_i]
         scaler = StandardScaler().fit(train_df[scale_cols])
