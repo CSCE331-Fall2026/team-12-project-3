@@ -78,7 +78,7 @@ def evaluate_fold(
         model: nn.Module,
         data_loader: DataLoader,
         training_device: str
-    ):
+        ) -> tuple[float, float]:
     total_loss = 0.0
     loss_fn = nn.L1Loss()
     with torch.no_grad():
@@ -130,7 +130,7 @@ def train_model_cross_validation(
             min_lr=min_lr,
             threshold=threshold,
             eps=weight_decay,
-        )
+            )
 
         train_df, test_df = df.iloc[train_i], df.iloc[test_i]
         scaler = StandardScaler().fit(train_df[scale_cols])
