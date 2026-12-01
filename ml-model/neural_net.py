@@ -1,6 +1,18 @@
 import time
 import torch
 import torch.nn as nn
+import torch.optim as optim
+import torch.optim.lr_scheduler as lr_scheduler
+import pandas as pd
+from typing import Callable, Optional
+from torch import Tensor
+from torch.utils.data import DataLoader, Dataset
+from torch.optim import Optimizer
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.preprocessing import StandardScaler
+
+from dataset import WindowedDataset
+
 
 # Get device for training
 def device() -> str:
@@ -24,7 +36,16 @@ class RestockPredictor(nn.Module):
         return out
 
 
-def train_fold(model: nn.Module, data_loader, optimizer, loss_fn, scheduler, current_fold=None, n_epochs=20, training_device=device()):
+def train_fold(
+        model: nn.Module, 
+        data_loader: DataLoader, 
+        optimizer: Optimizer, 
+        loss_fn: Callable[[Tensor, Tensor], Tensor],
+        scheduler: lr_scheduler.LRScheduler,
+        current_fold: Optional[int] = None, 
+        n_epochs: int = 20, 
+        training_device: str = device()
+    ):
     model.train()
     for epoch in range(n_epochs):
         i = 0
@@ -51,3 +72,60 @@ def train_fold(model: nn.Module, data_loader, optimizer, loss_fn, scheduler, cur
                 current_loss = 0.0
                 start_time = time.time()
             i += 1
+
+
+def train_model_cross_validation(
+        df: pd.DataFrame,
+        hidden_size: int = 64,
+        layers: int = 2,
+        base_lr: float = 3e-4,
+        max_lr: float = 1e-3,
+        weight_decay: float = 1e-4,
+        step_size_up: int = 2
+        ):
+    folds = 5
+    batch_size = 32
+    scale_cols = ["total_quantity"]
+    loss_fn = nn.MSELoss()
+    time_series_split = TimeSeriesSplit(n_splits=folds, gap=7)
+    device_name = device()
+    
+    for fold, (train_i, test_i) in enumerate(time_series_split.split(df)):
+        model = RestockPredictor(
+            n_features=df.shape[1], 
+            n_hidden=hidden_size, 
+            n_layers=layers, 
+            n_output=1).to(device_name)
+        optimizer = optim.AdamW(
+            model.parameters(), 
+            lr=base_lr, 
+            weight_decay=weight_decay
+            )
+        scheduler = optim.lr_scheduler.CyclicLR(
+            optimizer, 
+            base_lr=base_lr, 
+            max_lr=max_lr, 
+            step_size_up=step_size_up, 
+            mode="exp_range"
+            )
+
+        train_df, test_df = df.iloc[train_i], df.iloc[test_i]
+        scaler = StandardScaler().fit(train_df[scale_cols])
+        train_df[scale_cols] = scaler.transform(train_df[scale_cols])
+        test_df[scale_cols] = scaler.transform(test_df[scale_cols])
+
+        train_dataset = WindowedDataset(train_df)
+        test_dataset = WindowedDataset(test_df)
+        train_loader = DataLoader(
+            train_dataset, 
+            batch_size=batch_size, 
+            shuffle=False
+            )
+        test_loader = DataLoader(
+            test_dataset, 
+            batch_size=batch_size, 
+            shuffle=False
+            )
+
+        train_fold(model, train_loader, optimizer, loss_fn, scheduler, fold)
+        # TODO: Implement evaluation on the test set after training each fold

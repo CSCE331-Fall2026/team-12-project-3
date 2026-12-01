@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 from sklearn.preprocessing import FunctionTransformer
+from torch.utils.data import Dataset
 
 
 # Helper function for converting dates
@@ -19,7 +20,7 @@ def date_cos(period: int) -> FunctionTransformer:
 
 
 # Define custom dataset class
-class WindowedDataset(torch.utils.data.Dataset):
+class WindowedDataset(Dataset):
     def __init__(self, df: pd.DataFrame, lookahead: int = 7):
         self.X = torch.tensor(df.values, dtype=torch.float32)
         self.Y = torch.tensor(df['total_quantity'].values, dtype=torch.float32)
