@@ -1,9 +1,21 @@
 import os
 import torch
 import pandas as pd
+import numpy as np
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
+from sklearn.preprocessing import FunctionTransformer
+
+
+# Helper function for converting dates
+# Source: https://developer.nvidia.com/blog/three-approaches-to-encoding-time-information-as-features-for-ml-models/
+def date_sin(period: int) -> FunctionTransformer:
+    return FunctionTransformer(lambda x: np.sin(2 * np.pi * x / period))
+
+
+def date_cos(period: int) -> FunctionTransformer:
+    return FunctionTransformer(lambda x: np.cos(2 * np.pi * x / period))
 
 
 # Define custom dataset class
@@ -11,8 +23,7 @@ class WindowedDataset(torch.utils.data.Dataset):
     pass
 
 
-# Create db engine
-def prepare_dataframe():
+def prepare_dataframe() -> pd.DataFrame:
     load_dotenv()
     url = URL.create(
         "postgresql+psycopg",
@@ -26,14 +37,17 @@ def prepare_dataframe():
     
     try:
         connection = engine.connect()
-        print("Database connection successful")
     except Exception as e:
         print(f"Database connection failed: {e}")
         exit(1)
     
     # Query ingredient usage data from the database
     query = """
-    SELECT i.name, o.order_date, SUM(mi.quantity * om.quantity) AS total_quantity
+    SELECT 
+        i.name, 
+        EXTRACT(MONTH FROM o.order_date) AS order_month, 
+        EXTRACT(DOY FROM o.order_date) AS order_day,
+        SUM(mi.quantity * om.quantity) AS total_quantity
     FROM orders AS o
     JOIN order_menu AS om
     ON o.id = om.order_id
@@ -48,5 +62,13 @@ def prepare_dataframe():
     order_data = pd.read_sql(query, connection)
 
     # Engineer Relevant Features
-   
+    order_data['order_month_sin'] = date_sin(12).fit_transform(order_data[['order_month']])
+    order_data['order_month_cos'] = date_cos(12).fit_transform(order_data[['order_month']])
+    order_data['order_day_sin'] = date_sin(365).fit_transform(order_data[['order_day']])
+    order_data['order_day_cos'] = date_cos(365).fit_transform(order_data[['order_day']])
 
+    # Drop irrelevant columns
+    order_data.drop(columns=['order_month', 'order_day'], inplace=True)
+
+    # One-hot encode the ingredient names
+    return pd.get_dummies(order_data, columns=['name'], prefix='ingredient')

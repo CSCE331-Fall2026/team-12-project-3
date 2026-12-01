@@ -23,6 +23,7 @@ class RestockPredictor(nn.Module):
         out = self.fc(out[:, -1, :])
         return out
 
+
 def train_fold(model: nn.Module, data_loader, optimizer, loss_fn, scheduler, current_fold=None, n_epochs=20, training_device=device()):
     model.train()
     for epoch in range(n_epochs):
