@@ -7,6 +7,9 @@
 # Maven artifacts
 target
 
+# Training artifacts
+ml-model/dist
+
 # Environment variables
 backend/src/main/java/com/csce331/common/DatabaseSetup.java
 **/.env*

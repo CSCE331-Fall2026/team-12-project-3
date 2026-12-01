@@ -1,8 +1,10 @@
 import time
+import os
 import torch
 import torch.nn as nn
 import torch.optim as optim
 import torch.optim.lr_scheduler as lr_scheduler
+import torch.onnx as onnx
 import pandas as pd
 from typing import Callable, Optional
 from torch import Tensor
@@ -102,7 +104,7 @@ def train_model_cross_validation(
         patience: int = 10,
         threshold: float = 1e-4,
         weight_decay: float = 1e-4,
-        ):
+):
     folds = 5
     batch_size = 32
     total_fold_loss = 0.0
@@ -161,3 +163,48 @@ def train_model_cross_validation(
     print()
     print(f"Total Loss across all folds: {total_fold_loss:.4f}")
     print(f"Average Loss across all folds: {average_fold_loss:.4f}")
+
+
+def train_model_final(
+    model_folder: str,
+    df: pd.DataFrame,
+    hidden_size: int = 64,
+    layers: int = 2,
+    base_lr: float = 1e-3,
+    min_lr: float = 1e-5,
+    scaling_factor: float = 0.1,
+    patience: int = 10,
+    threshold: float = 1e-4,
+    weight_decay: float = 1e-4,
+    ):
+    scale_cols = ["total_quantity"]
+    loss_fn = nn.MSELoss()
+    device_name = device()
+    model = RestockPredictor(
+        n_features=df.shape[1],
+        n_hidden=hidden_size,
+        n_layers=layers,
+        n_output=1).to(device_name)
+    optimizer = optim.AdamW(
+        model.parameters(),
+        lr=base_lr,
+        )
+    scheduler = optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer,
+        factor=scaling_factor,
+        patience=patience,
+        min_lr=min_lr,
+        threshold=threshold,
+        eps=weight_decay,
+        )
+    scaler = StandardScaler().fit(df[scale_cols])
+    dataset = WindowedDataset(df)
+    train_loader = DataLoader(
+        dataset,
+        batch_size=32,
+        shuffle=False
+        )
+    train_fold(model, train_loader, optimizer, loss_fn, scheduler, device_name)
+    example_inputs = torch.tensor(df.values[:7], dtype=torch.float32).unsqueeze(0)
+    onnx_model = onnx.export(model, example_inputs, dynamo=True)
+    onnx_model.save(os.path.join(model_folder, "restock_predictor.onnx"))

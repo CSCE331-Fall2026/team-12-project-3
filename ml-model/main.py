@@ -1,3 +1,4 @@
+import os
 import argparse
 import json
 
@@ -22,7 +23,11 @@ def main(hp_file: str, train_mode: str):
         if train_mode == "hyperparameter_tuning":
             train_model_cross_validation(df, **params)
         else:
-            pass
+            train_model_final(
+                hyperparameters.get("model_folder", "dist"), 
+                df, 
+                **params
+                )
 
 
 if __name__ == "__main__":
@@ -41,6 +46,12 @@ if __name__ == "__main__":
         choices=["hyperparameter_tuning", "final_training"], 
         default="hyperparameter_tuning", 
         help="Mode of training: hyperparameter tuning or final training."
+        )
+    parser.add_argument(
+        "--model-folder", 
+        type=str, 
+        default="dist", 
+        help="Folder to save the trained model."
         )
     args = parser.parse_args()
 
