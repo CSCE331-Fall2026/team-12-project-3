@@ -20,7 +20,16 @@ def date_cos(period: int) -> FunctionTransformer:
 
 # Define custom dataset class
 class WindowedDataset(torch.utils.data.Dataset):
-    pass
+    def __init__(self, df: pd.DataFrame, lookahead: int = 7):
+        self.X = torch.tensor(df.values, dtype=torch.float32)
+        self.Y = torch.tensor(df['total_quantity'].values, dtype=torch.float32)
+        self.lookahead = lookahead
+
+    def __len__(self):
+        return len(self.X) - self.lookahead
+
+    def __getitem__(self, i):
+        return self.X[i:i + self.lookahead], self.Y[i + self.lookahead]
 
 
 def prepare_dataframe() -> pd.DataFrame:
@@ -70,5 +79,4 @@ def prepare_dataframe() -> pd.DataFrame:
     # Drop irrelevant columns
     order_data.drop(columns=['order_month', 'order_day'], inplace=True)
 
-    # One-hot encode the ingredient names
     return pd.get_dummies(order_data, columns=['name'], prefix='ingredient')
