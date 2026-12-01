@@ -42,9 +42,9 @@ def train_fold(
         optimizer: Optimizer, 
         loss_fn: Callable[[Tensor, Tensor], Tensor],
         scheduler: lr_scheduler.LRScheduler,
+        training_device: str,
         current_fold: Optional[int] = None, 
-        n_epochs: int = 20, 
-        training_device: str = device()
+        n_epochs: int = 20
     ):
     model.train()
     for epoch in range(n_epochs):
@@ -74,6 +74,24 @@ def train_fold(
             i += 1
 
 
+def evaluate_fold(
+        model: nn.Module,
+        data_loader: DataLoader,
+        training_device: str
+    ):
+    total_loss = 0.0
+    loss_fn = nn.L1Loss()
+    with torch.no_grad():
+        model.eval()
+        for inputs, labels in data_loader:
+            inputs, labels = inputs.to(training_device), labels.to(training_device)
+            outputs = model(inputs)
+            loss = loss_fn(outputs, labels)
+            total_loss += loss.item() * labels.size(0)
+    average_loss = total_loss / len(data_loader.dataset)
+    return total_loss, average_loss
+
+
 def train_model_cross_validation(
         df: pd.DataFrame,
         hidden_size: int = 64,
@@ -85,6 +103,9 @@ def train_model_cross_validation(
         ):
     folds = 5
     batch_size = 32
+    total_fold_loss = 0.0
+    average_fold_loss = 0.0
+
     scale_cols = ["total_quantity"]
     loss_fn = nn.MSELoss()
     time_series_split = TimeSeriesSplit(n_splits=folds, gap=7)
@@ -127,5 +148,14 @@ def train_model_cross_validation(
             shuffle=False
             )
 
-        train_fold(model, train_loader, optimizer, loss_fn, scheduler, fold)
-        # TODO: Implement evaluation on the test set after training each fold
+        train_fold(model, train_loader, optimizer, loss_fn, scheduler, device_name, fold)
+        total_loss, average_loss = evaluate_fold(model, test_loader, device_name)
+        print(f"Fold {fold}, Total Loss: {total_loss:.4f}, Average Loss: {average_loss:.4f}")
+        total_fold_loss += total_loss
+        average_fold_loss += average_loss
+
+    average_fold_loss /= folds
+
+    print()
+    print(f"Total Loss across all folds: {total_fold_loss:.4f}")
+    print(f"Average Loss across all folds: {average_fold_loss:.4f}")
