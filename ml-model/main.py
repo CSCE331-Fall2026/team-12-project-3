@@ -11,7 +11,7 @@ def main(hp_file: str, train_mode: str):
     with open(hp_file, "r") as f:
         hyperparameters = json.load(f)
         params = {
-            "hidden_size": float(hyperparameters.get("hidden_size", 64)),
+            "hidden_size": int(hyperparameters.get("hidden_size", 64)),
             "layers": int(hyperparameters.get("layers", 2)),
             "base_lr": float(hyperparameters.get("base_lr", 1e-3)),
             "min_lr": float(hyperparameters.get("min_lr", 1e-5)),

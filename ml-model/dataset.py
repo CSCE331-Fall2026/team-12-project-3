@@ -22,8 +22,14 @@ def date_cos(period: int) -> FunctionTransformer:
 # Define custom dataset class
 class WindowedDataset(Dataset):
     def __init__(self, df: pd.DataFrame, lookahead: int = 7):
-        self.X = torch.tensor(df.values, dtype=torch.float32)
-        self.Y = torch.tensor(df['total_quantity'].values, dtype=torch.float32)
+        self.X = torch.tensor(
+            df.to_numpy(dtype=np.float32), 
+            dtype=torch.float32
+            )
+        self.Y = torch.tensor(
+            df['total_quantity'].to_numpty(dtype=np.float32), 
+            dtype=torch.float32
+            )
         self.lookahead = lookahead
 
     def __len__(self):
@@ -67,17 +73,18 @@ def prepare_dataframe() -> pd.DataFrame:
     ON m.id = mi.menu_item_id
     JOIN ingredients AS i
     ON mi.ingredient_id = i.id
-    GROUP BY i.name, o.order_date;
+    GROUP BY i.name, o.order_date
+    ORDER BY i.name, o.order_date;
     """
     order_data = pd.read_sql(query, connection)
-
+    print("Data fetched successfully from the database.")
     # Engineer Relevant Features
-    order_data['order_month_sin'] = date_sin(12).fit_transform(order_data[['order_month']])
-    order_data['order_month_cos'] = date_cos(12).fit_transform(order_data[['order_month']])
-    order_data['order_day_sin'] = date_sin(365).fit_transform(order_data[['order_day']])
-    order_data['order_day_cos'] = date_cos(365).fit_transform(order_data[['order_day']])
-
+    order_data["order_month_sin"] = date_sin(12).fit_transform(order_data[["order_month"]])
+    order_data["order_month_cos"] = date_cos(12).fit_transform(order_data[["order_month"]])
+    order_data["order_day_sin"] = date_sin(365).fit_transform(order_data[["order_day"]])
+    order_data["order_day_cos"] = date_cos(365).fit_transform(order_data[["order_day"]])
+    
     # Drop irrelevant columns
-    order_data.drop(columns=['order_month', 'order_day'], inplace=True)
-
-    return pd.get_dummies(order_data, columns=['name'], prefix='ingredient')
+    order_data.drop(columns=["order_month", "order_day"], inplace=True)
+    print("Feature engineering completed successfully.") 
+    return pd.get_dummies(order_data, columns=["name"], prefix="ingredient", dtype=np.float32)
