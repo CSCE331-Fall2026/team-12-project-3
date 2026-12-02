@@ -44,7 +44,7 @@ def assign_month(days: np.array) -> int:
     return np.select(conditions, range(1, 13), default=0)
 
 
-def fill_frame(df: pd.DataFrame):
+def fill_frame(df: pd.DataFrame) -> pd.DataFrame:
     # Assume one ingredient per frame
     ingredient_name = df['name'].iloc[0]
     day_range = range(1, 366)
@@ -66,7 +66,7 @@ class WindowedDataset(Dataset):
             dtype=torch.float32
             )
         self.Y = torch.tensor(
-            df['total_quantity'].to_numpty(dtype=np.float32), 
+            df['total_quantity'].to_numpy(dtype=np.float32), 
             dtype=torch.float32
             )
         self.splits = splits if splits else [len(df)]
@@ -127,7 +127,8 @@ def prepare_dataframe() -> pd.DataFrame:
     print("Data fetched successfully from the database.")
 
     # Insert data for missing dates for each ingredient
-    split_indices = dataframe_splits(order_data)
+    split_mask = order_data["name"].ne(order_data["name"].shift())
+    split_indices = np.flatnonzero(split_mask).tolist()[1:]
     split_indices.append(len(order_data))
     frames = [order_data.iloc[split_indices[i]:split_indices[i + 1]] for i in range(len(split_indices) - 1)]
     filled_frames = [fill_frame(frame) for frame in frames]

@@ -99,10 +99,9 @@ def train_model_cross_validation(
         hidden_size: int = 64,
         layers: int = 2,
         base_lr: float = 1e-3,
+        T_max: int = 20,
         min_lr: float = 1e-5,
-        scaling_factor: float = 0.1,
-        patience: int = 10,
-        threshold: float = 1e-4,
+        last_epoch: int = -1,
         weight_decay: float = 1e-4,
 ):
     folds = 5
@@ -124,14 +123,13 @@ def train_model_cross_validation(
         optimizer = optim.AdamW(
             model.parameters(), 
             lr=base_lr, 
+            weight_decay=weight_decay
             )
-        scheduler = optim.lr_scheduler.ReduceLROnPlateau(
+        scheduler = optim.lr_scheduler.CosineAnnealingLR(
             optimizer,
-            factor=scaling_factor,
-            patience=patience,
-            min_lr=min_lr,
-            threshold=threshold,
-            eps=weight_decay,
+            T_max=T_max,
+            eta_min=min_lr,
+            last_epoch=last_epoch
             )
 
         train_df, test_df = df.iloc[train_i], df.iloc[test_i]
@@ -173,10 +171,9 @@ def train_model_final(
     hidden_size: int = 64,
     layers: int = 2,
     base_lr: float = 1e-3,
+    T_max: int = 20,
     min_lr: float = 1e-5,
-    scaling_factor: float = 0.1,
-    patience: int = 10,
-    threshold: float = 1e-4,
+    last_epoch: int = -1,
     weight_decay: float = 1e-4,
     ):
     scale_cols = ["total_quantity"]
@@ -190,14 +187,13 @@ def train_model_final(
     optimizer = optim.AdamW(
         model.parameters(),
         lr=base_lr,
+        weight_decay=weight_decay
         )
-    scheduler = optim.lr_scheduler.ReduceLROnPlateau(
+    scheduler = optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
-        factor=scaling_factor,
-        patience=patience,
-        min_lr=min_lr,
-        threshold=threshold,
-        eps=weight_decay,
+        T_max=T_max,
+        eta_min=min_lr,
+        last_epoch=last_epoch,
         )
     scaler = StandardScaler().fit(df[scale_cols])
     splits = dataframe_splits(df)

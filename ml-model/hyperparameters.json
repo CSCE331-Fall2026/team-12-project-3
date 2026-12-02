@@ -3,8 +3,7 @@
     "layers": 2,
     "base_lr": 0.001,
     "min_lr": 0.00001,
-    "scaling_factor": 0.1,
-    "patience": 10,
-    "threshold": 0.0001,
+    "T_max": 20,
+    "last_epoch": -1,
     "weight_decay": 0.0001
 }
