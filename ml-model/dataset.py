@@ -79,7 +79,7 @@ class WindowedDataset(Dataset):
     def __getitem__(self, i):
         # If the lookahead crosses a split boundary, return only up to the 
         # split boundary
-        if i + self.lookahead >= self.splits[self.split_index]:
+        if self.split_index < len(self.splits) and i + self.lookahead >= self.splits[self.split_index]:
             diff = self.splits[self.split_index] - i
             self.split_index += 1
             return self.X[i:i + diff], self.Y[i + diff]
