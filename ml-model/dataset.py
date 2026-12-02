@@ -44,7 +44,7 @@ def assign_month(days: np.array) -> int:
     return np.select(conditions, range(1, 13), default=0)
 
 
-def fill_frame(df: pd.DataFrame) -> pd.DataFrame:
+def fill_frame(df: pd.DataFrame, lookahead: int = 7) -> pd.DataFrame:
     # Assume one ingredient per frame
     ingredient_name = df['name'].iloc[0]
     day_range = range(1, 366)
@@ -55,6 +55,7 @@ def fill_frame(df: pd.DataFrame) -> pd.DataFrame:
         "order_month": assign_month(missing_days),
         "total_quantity": 0.0
         })
+
     return pd.concat([df, new_rows], ignore_index=True).sort_values(by="order_day").reset_index(drop=True)
 
 
@@ -78,11 +79,23 @@ class WindowedDataset(Dataset):
 
     def __getitem__(self, i):
         # If the lookahead crosses a split boundary, return only up to the 
-        # split boundary
-        if self.split_index < len(self.splits) and i + self.lookahead >= self.splits[self.split_index]:
+        # split boundary. 
+        if (
+            self.split_index < len(self.splits) 
+            and i + self.lookahead >= self.splits[self.split_index]
+        ):
+            # Pad the output with the first week of the current split to 
+            # maintain the lookahead length.
+            week_start = self.splits[self.split_index] - self.lookahead
+            week_end = self.splits[self.split_index]
+            first_week_X = self.X[week_start:week_end]
+            first_week_Y = self.Y[week_start:week_end]
             diff = self.splits[self.split_index] - i
+            padding = first_week_X[:self.lookahead - diff]
+            out_X = torch.cat((self.X[i:i + diff], padding), dim=0)
+            out_Y = first_week_Y[self.lookahead - diff]
             self.split_index += 1
-            return self.X[i:i + diff], self.Y[i + diff]
+            return out_X, out_Y
         return self.X[i:i + self.lookahead], self.Y[i + self.lookahead]
 
 
