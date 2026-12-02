@@ -19,9 +19,15 @@ def date_cos(period: int) -> FunctionTransformer:
     return FunctionTransformer(lambda x: np.cos(2 * np.pi * x / period))
 
 
+def dataframe_splits(df: pd.DataFrame, prefix: str = "ingredient") -> list[int]:
+    np_arr = df.filter(like=prefix).to_numpy(dtype=np.float32)
+    changed = np.any(np_arr[1:] != np_arr[:-1], axis=1)
+    return (np.flatnonzero(changed) + 1).tolist()
+
+
 # Define custom dataset class
 class WindowedDataset(Dataset):
-    def __init__(self, df: pd.DataFrame, lookahead: int = 7):
+    def __init__(self, df: pd.DataFrame, splits: list[int], lookahead: int = 7):
         self.X = torch.tensor(
             df.to_numpy(dtype=np.float32), 
             dtype=torch.float32
@@ -30,12 +36,20 @@ class WindowedDataset(Dataset):
             df['total_quantity'].to_numpty(dtype=np.float32), 
             dtype=torch.float32
             )
+        self.splits = splits if splits else [len(df)]
+        self.split_index = 0
         self.lookahead = lookahead
 
     def __len__(self):
         return len(self.X) - self.lookahead
 
     def __getitem__(self, i):
+        # If the lookahead crosses a split boundary, return only up to the 
+        # split boundary
+        if i + self.lookahead >= self.splits[self.split_index]:
+            diff = self.splits[self.split_index] - i
+            self.split_index += 1
+            return self.X[i:i + diff], self.Y[i + diff]
         return self.X[i:i + self.lookahead], self.Y[i + self.lookahead]
 
 
@@ -78,6 +92,11 @@ def prepare_dataframe() -> pd.DataFrame:
     """
     order_data = pd.read_sql(query, connection)
     print("Data fetched successfully from the database.")
+    
+    # Identify ingredient delimiters
+    is_split = order_data["name"].ne(order_data["name"].shift())
+    split_indices = order_data.index[is_split].tolist()
+
     # Engineer Relevant Features
     order_data["order_month_sin"] = date_sin(12).fit_transform(order_data[["order_month"]])
     order_data["order_month_cos"] = date_cos(12).fit_transform(order_data[["order_month"]])
@@ -87,4 +106,9 @@ def prepare_dataframe() -> pd.DataFrame:
     # Drop irrelevant columns
     order_data.drop(columns=["order_month", "order_day"], inplace=True)
     print("Feature engineering completed successfully.") 
-    return pd.get_dummies(order_data, columns=["name"], prefix="ingredient", dtype=np.float32)
+    return pd.get_dummies(
+        order_data, 
+        columns=["name"], 
+        prefix="ingredient", 
+        dtype=np.float32
+        )

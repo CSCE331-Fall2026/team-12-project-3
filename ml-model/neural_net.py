@@ -13,7 +13,7 @@ from torch.optim import Optimizer
 from sklearn.model_selection import TimeSeriesSplit
 from sklearn.preprocessing import StandardScaler
 
-from dataset import WindowedDataset
+from dataset import WindowedDataset, dataframe_splits
 
 
 # Get device for training
@@ -138,9 +138,11 @@ def train_model_cross_validation(
         scaler = StandardScaler().fit(train_df[scale_cols])
         train_df[scale_cols] = scaler.transform(train_df[scale_cols])
         test_df[scale_cols] = scaler.transform(test_df[scale_cols])
+        train_splits = dataframe_splits(train_df)
+        test_splits = dataframe_splits(test_df)
 
-        train_dataset = WindowedDataset(train_df)
-        test_dataset = WindowedDataset(test_df)
+        train_dataset = WindowedDataset(train_df, train_splits)
+        test_dataset = WindowedDataset(test_df, test_splits)
         train_loader = DataLoader(
             train_dataset, 
             batch_size=batch_size, 
@@ -198,7 +200,8 @@ def train_model_final(
         eps=weight_decay,
         )
     scaler = StandardScaler().fit(df[scale_cols])
-    dataset = WindowedDataset(df)
+    splits = dataframe_splits(df)
+    dataset = WindowedDataset(df, splits)
     train_loader = DataLoader(
         dataset,
         batch_size=32,

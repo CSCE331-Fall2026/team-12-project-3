@@ -7,7 +7,7 @@ from neural_net import *
 
 
 def main(hp_file: str, train_mode: str):
-    df = prepare_dataframe()
+    df, splits = prepare_dataframe()
     with open(hp_file, "r") as f:
         hyperparameters = json.load(f)
         params = {
