@@ -25,6 +25,39 @@ def dataframe_splits(df: pd.DataFrame, prefix: str = "ingredient") -> list[int]:
     return (np.flatnonzero(changed) + 1).tolist()
 
 
+# Helper functions for filling missing data
+def assign_month(days: np.array) -> int:
+    conditions = [
+        (days >= 1) & (days <= 31),
+        (days >= 32) & (days <= 59),
+        (days >= 60) & (days <= 90),
+        (days >= 91) & (days <= 120),
+        (days >= 121) & (days <= 151),
+        (days >= 152) & (days <= 181),
+        (days >= 182) & (days <= 212),
+        (days >= 213) & (days <= 243),
+        (days >= 244) & (days <= 273),
+        (days >= 274) & (days <= 304),
+        (days >= 305) & (days <= 334),
+        (days >= 335) & (days <= 365)
+    ]
+    return np.select(conditions, range(1, 13), default=0)
+
+
+def fill_frame(df: pd.DataFrame):
+    # Assume one ingredient per frame
+    ingredient_name = df['name'].iloc[0]
+    day_range = range(1, 366)
+    missing_days = np.setdiff1d(day_range, df['order_day'])
+    new_rows = pd.DataFrame({
+        "name": ingredient_name,
+        "order_day": missing_days,
+        "order_month": assign_month(missing_days),
+        "total_quantity": 0.0
+        })
+    return pd.concat([df, new_rows], ignore_index=True).sort_values(by="order_day").reset_index(drop=True)
+
+
 # Define custom dataset class
 class WindowedDataset(Dataset):
     def __init__(self, df: pd.DataFrame, splits: list[int], lookahead: int = 7):
@@ -92,11 +125,15 @@ def prepare_dataframe() -> pd.DataFrame:
     """
     order_data = pd.read_sql(query, connection)
     print("Data fetched successfully from the database.")
-    
-    # Identify ingredient delimiters
-    is_split = order_data["name"].ne(order_data["name"].shift())
-    split_indices = order_data.index[is_split].tolist()
 
+    # Insert data for missing dates for each ingredient
+    split_indices = dataframe_splits(order_data)
+    split_indices.append(len(order_data))
+    frames = [order_data.iloc[split_indices[i]:split_indices[i + 1]] for i in range(len(split_indices) - 1)]
+    filled_frames = [fill_frame(frame) for frame in frames]
+    order_data = pd.concat(filled_frames, ignore_index=True)
+    print("Missing dates filled successfully for each ingredient.")
+    
     # Engineer Relevant Features
     order_data["order_month_sin"] = date_sin(12).fit_transform(order_data[["order_month"]])
     order_data["order_month_cos"] = date_cos(12).fit_transform(order_data[["order_month"]])
@@ -106,6 +143,7 @@ def prepare_dataframe() -> pd.DataFrame:
     # Drop irrelevant columns
     order_data.drop(columns=["order_month", "order_day"], inplace=True)
     print("Feature engineering completed successfully.") 
+
     return pd.get_dummies(
         order_data, 
         columns=["name"], 
