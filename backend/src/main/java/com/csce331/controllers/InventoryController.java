@@ -1,6 +1,8 @@
 package com.csce331.controllers;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,7 @@ import com.csce331.managers.InventoryManager;
 import com.csce331.models.Ingredient;
 import com.csce331.models.Utensil;
 import com.csce331.models.InventoryLocation;
+import com.csce331.models.InventorySnapshot;
 import com.csce331.models.IngredientRestockData;
 import com.csce331.requests.LocationRequest;
 import com.csce331.requests.RestockRequest;
@@ -450,6 +453,69 @@ public class InventoryController {
             ctx.status(500).result("Error finding predictive restock report: " + e.getMessage());
         } catch (IllegalArgumentException e) {
             ctx.status(400).result(e.getMessage());
+        }
+    }
+
+    /**
+     * Responds with daily inventory snapshots for one item and date range.
+     *
+     * @param ctx the request context
+     */
+    @OpenApi(
+        path = "/manager/inventoryhistory",
+        methods = HttpMethod.GET,
+        operationId = "getInventoryHistory",
+        summary = "Get an item's inventory history",
+        description = "Returns the latest recorded inventory quantity for each "
+            + "date in the requested range.",
+        tags = {"Inventory"},
+        responses = {
+            @OpenApiResponse(
+                status = "200",
+                description = "Daily inventory quantity snapshots.",
+                content = @OpenApiContent(from = InventorySnapshot[].class)
+            ),
+            @OpenApiResponse(
+                status = "400",
+                description = "A query parameter is missing or invalid.",
+                content = @OpenApiContent(from = String.class, mimeType = "text/plain")
+            ),
+            @OpenApiResponse(
+                status = "500",
+                description = "The database query failed.",
+                content = @OpenApiContent(from = String.class, mimeType = "text/plain")
+            )
+        }
+    )
+    public static void inventoryHistory(Context ctx) {
+        try {
+            String itemName = ctx.queryParam("item");
+            String categoryName = ctx.queryParam("category");
+            String start = ctx.queryParam("startDate");
+            String end = ctx.queryParam("endDate");
+            if (itemName == null || itemName.isBlank()
+                    || categoryName == null || start == null || end == null) {
+                ctx.status(400).result("Item, category, startDate, and endDate are required.");
+                return;
+            }
+
+            InventoryLocation category = InventoryLocation.valueOf(categoryName);
+            LocalDate startDate = LocalDate.parse(start);
+            LocalDate endDate = LocalDate.parse(end);
+            if (startDate.isAfter(endDate)) {
+                ctx.status(400).result("startDate must be on or before endDate.");
+                return;
+            }
+
+            List<InventorySnapshot> history = inventoryManager.inventoryHistory(
+                itemName, category, startDate, endDate);
+            ctx.status(200).json(history);
+        } catch (IllegalArgumentException e) {
+            ctx.status(400).result("Invalid inventory category or date: " + e.getMessage());
+        } catch (DateTimeParseException e) {
+            ctx.status(400).result("Dates must use the YYYY-MM-DD format.");
+        } catch (SQLException e) {
+            ctx.status(500).result("Error retrieving inventory history: " + e.getMessage());
         }
     }
 }

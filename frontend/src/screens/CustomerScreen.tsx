@@ -56,7 +56,9 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
   const [orderError, setOrderError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [successNote, setSuccessNote] = useState('')
+  const [cartAnnouncement, setCartAnnouncement] = useState('')
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({})
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -111,6 +113,12 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
     }
   }, [])
 
+  useEffect(() => {
+    if (step === 'menu' || step === 'complete') {
+      stepHeadingRef.current?.focus()
+    }
+  }, [step])
+
   const lines = useMemo<CartLine[]>(() => {
     const allItems = [...menu.popular, ...Object.values(menu.categories).flat()]
     const uniqueItems = new Map<number, MenuItem>()
@@ -124,6 +132,8 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
   const subtotal = lines.reduce((total, line) => total + line.item.price * line.quantity, 0)
 
   const handleQuantityChange = (item: MenuItem, quantity: number) => {
+    const size = item.size.charAt(0) + item.size.slice(1).toLowerCase()
+    setCartAnnouncement(`${size} ${item.name}: ${Math.max(0, quantity)} selected.`)
     setQuantities((current) => {
       const next = { ...current }
       if (quantity <= 0) {
@@ -138,7 +148,11 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
   const handleCategorySelect = (category: MenuCategory) => {
     setActiveCategory(category)
     if (window.matchMedia('(max-width: 760px)').matches) {
-      sectionRefs.current[category]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      sectionRefs.current[category]?.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'start',
+      })
     }
   }
 
@@ -187,10 +201,12 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
   if (step === 'complete') {
     return (
       <main className="customer-page customer-success-page">
-        <section className="customer-success-card">
+        <section className="customer-success-card" aria-labelledby="order-success-title">
           <div className="customer-success-icon" aria-hidden="true">✓</div>
           <div className="eyebrow orange">Order received</div>
-          <h1>Thanks for your order!</h1>
+          <h1 id="order-success-title" ref={stepHeadingRef} tabIndex={-1}>
+            Thanks for your order!
+          </h1>
           <p>Your order has been placed successfully.</p>
           <small>{successNote}</small>
           <button
@@ -222,18 +238,21 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
       <div className="customer-menu-heading">
         <div>
           <div className="eyebrow orange">Made fresh for you</div>
-          <h1>What sounds good?</h1>
+          <h1 ref={stepHeadingRef} tabIndex={-1}>What sounds good?</h1>
           <p>
             Pickup at <strong>MSC Food Court</strong><span> · </span>Ready in 12–18 min
           </p>
         </div>
-        <div className="customer-stepper">
-          <b>01&nbsp; Menu</b>
+        <div className="customer-stepper" role="group" aria-label="Order progress">
+          <b aria-current="step">01&nbsp; Menu</b>
           <i />
           <span>02&nbsp; Checkout</span>
         </div>
       </div>
       <CategoryTabs category={activeCategory} onSelect={handleCategorySelect} />
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {activeCategoryLabel}: {visibleGroups.length} {visibleGroups.length === 1 ? 'item' : 'items'}.
+      </span>
       {menuError && <p className="customer-menu-error" role="status">{menuError}</p>}
       {loading ? (
         <div className="customer-loading" role="status">Loading the menu…</div>
@@ -249,7 +268,7 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
                 >
                   <div className="customer-section-heading">
                     <h2>{label}</h2>
-                    <span>{groups.length} items</span>
+                    <span>{groups.length} {groups.length === 1 ? 'item' : 'items'}</span>
                   </div>
                   <ItemGrid
                     groups={groups}
@@ -262,7 +281,7 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
             <div className="customer-desktop-items">
               <div className="customer-section-heading">
                 <h2>{activeCategoryLabel}</h2>
-                <span>{visibleGroups.length} items</span>
+                <span>{visibleGroups.length} {visibleGroups.length === 1 ? 'item' : 'items'}</span>
               </div>
               <ItemGrid
                 groups={visibleGroups}
@@ -284,7 +303,10 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
           mobile
         />
       </div>
-      <span className="sr-only">Signed in as {profile?.email}</span>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {cartAnnouncement}
+      </span>
+      {profile && <span className="sr-only">Signed in as {profile.email}</span>}
     </main>
   )
 }

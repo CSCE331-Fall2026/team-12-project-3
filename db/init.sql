@@ -31,6 +31,7 @@ DROP TABLE IF EXISTS order_utensils;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS menu_items;
 DROP TABLE IF EXISTS inventory;
+DROP TABLE IF EXISTS inventory_history;
 DROP TABLE IF EXISTS ingredients;
 DROP TABLE IF EXISTS utensils;
 DROP TABLE IF EXISTS accounts;
@@ -72,6 +73,17 @@ CREATE TABLE IF NOT EXISTS inventory (
 
     CONSTRAINT unique_ingredient_restock UNIQUE (ingredient_id, restock_date)
 );
+
+CREATE TABLE IF NOT EXISTS inventory_history (
+    snapshot_id BIGSERIAL PRIMARY KEY,
+    item_name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    quantity NUMERIC NOT NULL,
+    snapshot_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    captured_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS inventory_history_lookup
+    ON inventory_history (item_name, category, snapshot_date, captured_at DESC);
 
 CREATE TABLE IF NOT EXISTS utensils (
     name TEXT NOT NULL,

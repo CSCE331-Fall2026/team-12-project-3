@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 
 import type { InventoryCategory, InventoryItem } from '../../types'
 
@@ -77,6 +77,12 @@ function RestockForm({
   onCancel,
 }: RestockFormProps) {
   const inputId = restockInputId(category, item.name)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     onSave(item)
@@ -88,6 +94,7 @@ function RestockForm({
         Amount to add to {item.name}
       </label>
       <input
+        ref={inputRef}
         id={inputId}
         type="number"
         min="1"
@@ -97,13 +104,19 @@ function RestockForm({
         required
         onChange={(event) => onQuantityChange(event.target.value)}
       />
-      <button className="small-action save-action" type="submit" disabled={restocking}>
-        Save
+      <button
+        className="small-action save-action"
+        type="submit"
+        disabled={restocking}
+        aria-label={`Save restock for ${item.name}`}
+      >
+        {restocking ? 'Saving…' : 'Save'}
       </button>
       <button
         className="small-action cancel-action"
         type="button"
         disabled={restocking}
+        aria-label={`Cancel restock for ${item.name}`}
         onClick={onCancel}
       >
         Cancel
@@ -126,6 +139,16 @@ function InventoryRow({
 }: InventoryRowProps) {
   const unit = displayUnit(item.unit, category)
   const status = inventoryStatus(item)
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(false)
+  const isEditing = editingItem === item.name
+
+  useEffect(() => {
+    if (wasEditing.current && !isEditing) {
+      addButtonRef.current?.focus()
+    }
+    wasEditing.current = isEditing
+  }, [isEditing])
 
   return (
     <tr>
@@ -135,7 +158,7 @@ function InventoryRow({
           <span className="amount">
             {item.quantity ?? '—'} {unit && <span>{unit}</span>}
           </span>
-          {editingItem === item.name ? (
+          {isEditing ? (
             <RestockForm
               item={item}
               category={category}
@@ -146,7 +169,13 @@ function InventoryRow({
               onCancel={onCancel}
             />
           ) : (
-            <button className="edit-action" type="button" onClick={() => onEdit(item.name)}>
+            <button
+              ref={addButtonRef}
+              className="edit-action"
+              type="button"
+              aria-label={`Add stock for ${item.name}`}
+              onClick={() => onEdit(item.name)}
+            >
               Add
             </button>
           )}
@@ -182,15 +211,26 @@ export default function InventoryTable({
   onCancel,
 }: InventoryTableProps) {
   return (
-    <div className="table-wrap">
+    <div
+      className="table-wrap"
+      tabIndex={0}
+      role="region"
+      aria-label={`${category.toLowerCase()} inventory table`}
+    >
+      {restocking && (
+        <span className="sr-only" role="status">Saving restock for {editingItem}.</span>
+      )}
       <table>
+        <caption className="sr-only">
+          Inventory quantities, restock thresholds, status, and forecast for {category.toLowerCase()}.
+        </caption>
         <thead>
           <tr>
-            <th>Inventory item</th>
-            <th>Amount on hand</th>
-            <th>Restock threshold</th>
-            <th>Status</th>
-            <th>Restock forecast</th>
+            <th scope="col">Inventory item</th>
+            <th scope="col">Amount on hand</th>
+            <th scope="col">Restock threshold</th>
+            <th scope="col">Status</th>
+            <th scope="col">Restock forecast</th>
           </tr>
         </thead>
         <tbody>
@@ -211,7 +251,7 @@ export default function InventoryTable({
           ))}
         </tbody>
       </table>
-      {items.length === 0 && <p className="empty-state">No inventory items found.</p>}
+      {items.length === 0 && <p className="empty-state" role="status">No inventory items found.</p>}
     </div>
   )
 }

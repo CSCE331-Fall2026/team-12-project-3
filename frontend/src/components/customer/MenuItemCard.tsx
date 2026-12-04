@@ -42,7 +42,7 @@ export default function MenuItemCard({ items, quantities, onChange }: MenuItemCa
         {!item.available && <span className="customer-unavailable">Unavailable</span>}
       </div>
       <div className="customer-item-details">
-        <div className="customer-item-title"><strong>{item.name}</strong></div>
+        <h3 className="customer-item-title">{item.name}</h3>
         <p className="customer-item-description">Choose quantities by size</p>
         <div className="customer-size-rows">
           {variants.map((variant) => {
@@ -54,7 +54,7 @@ export default function MenuItemCard({ items, quantities, onChange }: MenuItemCa
                   <strong>{displaySize(variant.size)}</strong>
                   <span>${variant.price.toFixed(2)} each</span>
                 </div>
-                <div className="customer-quantity" aria-label={`${label} quantity`}>
+                <div className="customer-quantity" role="group" aria-label={`${label} quantity`}>
                   <button
                     type="button"
                     aria-label={`Remove one ${label}`}
@@ -63,7 +63,7 @@ export default function MenuItemCard({ items, quantities, onChange }: MenuItemCa
                   >
                     −
                   </button>
-                  <span aria-live="polite">{quantity}</span>
+                  <span>{quantity}</span>
                   <button
                     type="button"
                     aria-label={`Add one ${label}`}

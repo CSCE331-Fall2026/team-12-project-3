@@ -19,7 +19,7 @@ export default function RoleSelectionScreen({
       <div className="role-content">
         <StepIndicator activeSteps={2} />
         <div className="eyebrow orange">One quick step</div>
-        <h1>How will you use<br />Panda Express?</h1>
+        <h1 tabIndex={-1}>How will you use<br />Panda Express?</h1>
         <p className="muted">
           Choose a role for <strong>{profile?.email}</strong>. This is saved to your account.
         </p>

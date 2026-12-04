@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import SalesReport from '../components/SalesReport'
 import CategoryTabs from '../components/inventory/CategoryTabs'
+import InventoryHistory from '../components/inventory/InventoryHistory'
 import InventoryTable from '../components/inventory/InventoryTable'
 import { useInventory } from '../hooks/useInventory'
 import { inventoryCategories } from '../types'
@@ -18,12 +19,14 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
     inventory.setEditingItem(name)
     inventory.setRestockQuantity('')
     inventory.setError('')
+    inventory.setStatusMessage('')
   }
 
   const handleCancel = () => {
     inventory.setEditingItem(null)
     inventory.setRestockQuantity('')
     inventory.setError('')
+    inventory.setStatusMessage('')
   }
 
   const handleSave = (item: InventoryItem) => {
@@ -35,11 +38,11 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
       <div className="manager-heading">
         <div>
           <div className="eyebrow">Panda Express</div>
-          <h1>{view === 'inventory' ? "What's in stock" : 'Sales report'}</h1>
+          <h1 tabIndex={-1}>{view === 'inventory' ? "What's in stock" : 'Sales report'}</h1>
           <p className="muted">Manage your store and track sales performance.</p>
         </div>
         <div className="manager-user">
-          <span className="avatar">{profile?.email.slice(0, 1).toUpperCase()}</span>
+          <span className="avatar" aria-hidden="true">{profile?.email.slice(0, 1).toUpperCase()}</span>
           <span>{profile?.email}</span>
         </div>
       </div>
@@ -47,7 +50,7 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
         <button
           className={view === 'inventory' ? 'manager-navigation-active' : ''}
           type="button"
-          aria-current={view === 'inventory' ? 'page' : undefined}
+          aria-pressed={view === 'inventory'}
           onClick={() => setView('inventory')}
         >
           Inventory
@@ -55,12 +58,15 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
         <button
           className={view === 'sales' ? 'manager-navigation-active' : ''}
           type="button"
-          aria-current={view === 'sales' ? 'page' : undefined}
+          aria-pressed={view === 'sales'}
           onClick={() => setView('sales')}
         >
           Sales report
         </button>
       </nav>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        Showing {view === 'inventory' ? 'inventory' : 'sales report'}.
+      </span>
       {view === 'inventory' ? (
       <>
       <section className="inventory-section">
@@ -71,6 +77,14 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
           </div>
         </div>
         <CategoryTabs category={inventory.category} onSelect={inventory.selectCategory} />
+        <span className="sr-only" aria-live="polite" aria-atomic="true">
+          {categoryLabel} inventory: {inventory.loading
+            ? 'loading'
+            : inventory.error
+              ? 'could not be loaded'
+              : `${inventory.items.length} items loaded`}.
+        </span>
+        <p className="sr-only" role="status">{inventory.statusMessage}</p>
         {inventory.loading && <p className="muted" role="status">Checking what's in stock…</p>}
         {inventory.error && <p className="error-message" role="alert">{inventory.error}</p>}
         {!inventory.loading && (
@@ -86,6 +100,9 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
             onSave={handleSave}
             onCancel={handleCancel}
           />
+        )}
+        {!inventory.loading && !inventory.error && (
+          <InventoryHistory items={inventory.items} category={inventory.category} />
         )}
       </section>
       <p className="manager-foot">Anything marked Restock needs more.</p>
