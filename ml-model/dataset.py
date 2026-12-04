@@ -46,7 +46,6 @@ def assign_month(days: np.array) -> int:
 
 
 def fill_frame(df: pd.DataFrame, lookahead: int = 7) -> pd.DataFrame:
-    # TODO: Make range be a multiple of the number of years of data
     num_years = int(df["absolute_day"].max().item()) // 365 + 1
     ingredient_name = df['name'].iloc[0]
     day_range = range(1, num_years * 365 + 1)
@@ -116,9 +115,8 @@ def prepare_dataframe() -> pd.DataFrame:
         i.name, 
         EXTRACT(MONTH FROM o.order_date) AS order_month, 
         EXTRACT(DOY FROM o.order_date) AS order_day,
-        EXTRACT(YEAR FROM o.order_date) AS order_year,
-        SUM(mi.quantity * om.quantity) AS total_quantity,
-        (EXTRACT(YEAR FROM o.order_date) - (SELECT MIN(EXTRACT(YEAR FROM order_date)) FROM orders)) * 365 + EXTRACT(DOY FROM o.order_date) AS absolute_day
+        (EXTRACT(YEAR FROM o.order_date) - (SELECT MIN(EXTRACT(YEAR FROM order_date)) FROM orders)) * 365 + EXTRACT(DOY FROM o.order_date) AS absolute_day,
+        SUM(mi.quantity * om.quantity) AS total_quantity
     FROM orders AS o
     JOIN order_menu AS om
     ON o.id = om.order_id

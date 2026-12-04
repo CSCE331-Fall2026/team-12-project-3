@@ -151,7 +151,7 @@ def train_model_cross_validation(
             batch_size=batch_size, 
             shuffle=False
             )
-
+        
         train_fold(model, train_loader, optimizer, loss_fn, scheduler, device_name, fold)
         total_loss, average_loss = evaluate_fold(model, test_loader, device_name)
         print(f"Fold {fold}, Total Loss: {total_loss:.4f}, Average Loss: {average_loss:.4f}")
