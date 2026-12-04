@@ -26,6 +26,14 @@ function shortDate(value: string) {
   })
 }
 
+function accessibleDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
 function displayUnit(unit: string | undefined, category: InventoryCategory) {
   if (category === 'UTENSILS') return 'ea'
   switch (unit?.toUpperCase()) {
@@ -73,53 +81,71 @@ function InventoryHistoryChart({
       ]
 
   return (
-    <div className="inventory-history-chart-scroll">
-      <svg
-        className="inventory-history-chart"
-        viewBox="0 0 940 310"
-        role="img"
-        aria-label={`${item} inventory quantity over time`}
-      >
-        <text className="sales-axis-title" x="14" y="18">Quantity ({unit || 'units'})</text>
-        {[0, 1, 2, 3, 4].map((step) => {
-          const value = (maxY / 4) * (4 - step)
-          const y = chart.top + step * ((chart.bottom - chart.top) / 4)
-          return (
-            <g key={step}>
-              <line className="sales-grid-line" x1={chart.left} y1={y} x2={chart.right} y2={y} />
-              <text className="sales-axis-label" x={chart.left - 10} y={y + 4} textAnchor="end">
-                {Number(value.toFixed(2))}
-              </text>
-            </g>
-          )
-        })}
-        <line className="sales-axis-line" x1={chart.left} y1={chart.bottom} x2={chart.right} y2={chart.bottom} />
-        {points.length > 1 && (
-          <polyline
-            className="inventory-history-line"
-            points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
-          />
-        )}
-        {points.map(({ x, y }, index) => (
-          <circle
-            className="inventory-history-point"
-            key={snapshots[index].date}
-            cx={x}
-            cy={y}
-            r="4"
-          >
-            <title>{`${shortDate(snapshots[index].date)}: ${snapshots[index].quantity} ${unit}`}</title>
-          </circle>
-        ))}
-        {dateLabels.map(({ date, x, anchor }, index) => (
-          <text className="sales-axis-label" key={`${date}-${index}`} x={x} y={chart.bottom + 22} textAnchor={anchor}>
-            {shortDate(date)}
+    <div>
+      <div className="inventory-history-chart-scroll" tabIndex={0} role="region" aria-label={`${item} inventory chart`}>
+        <svg
+          className="inventory-history-chart"
+          viewBox="0 0 940 310"
+          role="img"
+          aria-label={`${item} inventory quantity over time. A table of exact values follows.`}
+        >
+          <text className="sales-axis-title" x="14" y="18">Quantity ({unit || 'units'})</text>
+          {[0, 1, 2, 3, 4].map((step) => {
+            const value = (maxY / 4) * (4 - step)
+            const y = chart.top + step * ((chart.bottom - chart.top) / 4)
+            return (
+              <g key={step}>
+                <line className="sales-grid-line" x1={chart.left} y1={y} x2={chart.right} y2={y} />
+                <text className="sales-axis-label" x={chart.left - 10} y={y + 4} textAnchor="end">
+                  {Number(value.toFixed(2))}
+                </text>
+              </g>
+            )
+          })}
+          <line className="sales-axis-line" x1={chart.left} y1={chart.bottom} x2={chart.right} y2={chart.bottom} />
+          {points.length > 1 && (
+            <polyline
+              className="inventory-history-line"
+              points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+            />
+          )}
+          {points.map(({ x, y }, index) => (
+            <circle
+              className="inventory-history-point"
+              key={snapshots[index].date}
+              cx={x}
+              cy={y}
+              r="4"
+            >
+              <title>{`${shortDate(snapshots[index].date)}: ${snapshots[index].quantity} ${unit}`}</title>
+            </circle>
+          ))}
+          {dateLabels.map(({ date, x, anchor }, index) => (
+            <text className="sales-axis-label" key={`${date}-${index}`} x={x} y={chart.bottom + 22} textAnchor={anchor}>
+              {shortDate(date)}
+            </text>
+          ))}
+          <text className="sales-axis-title" x={(chart.left + chart.right) / 2} y="300" textAnchor="middle">
+            Date
           </text>
-        ))}
-        <text className="sales-axis-title" x={(chart.left + chart.right) / 2} y="300" textAnchor="middle">
-          Date
-        </text>
-      </svg>
+        </svg>
+      </div>
+      <details className="chart-data">
+        <summary>View inventory history data</summary>
+        <table>
+          <caption className="sr-only">
+            {item} inventory quantities by date ({unit || 'units'})
+          </caption>
+          <thead>
+            <tr><th scope="col">Date</th><th scope="col">Quantity ({unit || 'units'})</th></tr>
+          </thead>
+          <tbody>
+            {snapshots.map(({ date, quantity }) => (
+              <tr key={date}><th scope="row">{accessibleDate(date)}</th><td>{quantity}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   )
 }

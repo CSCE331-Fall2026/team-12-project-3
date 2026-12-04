@@ -29,7 +29,9 @@ export default function OrderSummary({
       {mobile ? (
         <>
           <div className="customer-mobile-total">
-            <strong>{itemCount} {itemCount === 1 ? 'item' : 'items'}</strong>
+            <strong aria-live="polite" aria-atomic="true">
+              {itemCount} {itemCount === 1 ? 'item' : 'items'}
+            </strong>
             <span>Subtotal <b>{formatCurrency(subtotal)}</b></span>
           </div>
           <button
@@ -45,7 +47,9 @@ export default function OrderSummary({
         <>
           <div className="customer-summary-heading">
             <strong>Your order</strong>
-            <span>{itemCount} {itemCount === 1 ? 'ITEM' : 'ITEMS'}</span>
+            <span aria-live="polite" aria-atomic="true">
+              {itemCount} {itemCount === 1 ? 'item' : 'items'}
+            </span>
           </div>
           {lines.length ? (
             <ul className="customer-cart-lines">

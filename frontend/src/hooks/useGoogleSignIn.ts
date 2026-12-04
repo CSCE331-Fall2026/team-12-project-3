@@ -45,7 +45,10 @@ export function useGoogleSignIn(screen: AppScreen, setScreen: (screen: AppScreen
       if (!mount || !window.google || !clientId) return false
       mount.replaceChildren()
       window.google.accounts.id.initialize({ client_id: clientId, callback: handleCredential })
-      window.google.accounts.id.renderButton(mount, googleButtonOptions)
+      window.google.accounts.id.renderButton(mount, {
+        ...googleButtonOptions,
+        width: String(Math.min(320, mount.clientWidth)),
+      })
       return true
     }
 

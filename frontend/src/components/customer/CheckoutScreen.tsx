@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { menuCategoryArt } from '../../types'
 import type { CustomerPaymentMethod } from '../../types'
@@ -35,9 +35,14 @@ export default function CheckoutScreen({
   const [customTip, setCustomTip] = useState('')
   const [customSelected, setCustomSelected] = useState(false)
   const [method, setMethod] = useState<CustomerPaymentMethod>('CREDIT_CARD')
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const tip = customSelected ? Math.max(0, Number(customTip) || 0) : subtotal * tipPercent
   const total = subtotal + tip
   const itemCount = lines.reduce((count, line) => count + line.quantity, 0)
+
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [])
 
   const handleTipSelect = (percent: number) => {
     setCustomSelected(false)
@@ -49,13 +54,13 @@ export default function CheckoutScreen({
       <div className="customer-checkout-heading">
         <div>
           <div className="eyebrow orange">Almost there</div>
-          <h1>Review &amp; pay</h1>
+          <h1 ref={headingRef} tabIndex={-1}>Review &amp; pay</h1>
           <p className="muted">Your favorites, ready to go.</p>
         </div>
-        <div className="customer-stepper">
+        <div className="customer-stepper" role="group" aria-label="Order progress">
           <span>01&nbsp; Menu</span>
           <i />
-          <b>02&nbsp; Checkout</b>
+          <b aria-current="step">02&nbsp; Checkout</b>
         </div>
       </div>
       <div className="customer-checkout-grid">
@@ -88,42 +93,45 @@ export default function CheckoutScreen({
           </div>
         </section>
         <section className="customer-panel customer-payment-panel">
-          <h2>Add a tip</h2>
-          <div className="customer-tip-options">
-            {tipOptions.map((percent) => (
-              <label
-                className={selectedClassName(
-                  'customer-tip-option',
-                  !customSelected && tipPercent === percent,
-                )}
-                key={percent}
-              >
+          <fieldset className="customer-choice-group">
+            <legend>Add a tip</legend>
+            <div className="customer-tip-options">
+              {tipOptions.map((percent) => (
+                <label
+                  className={selectedClassName(
+                    'customer-tip-option',
+                    !customSelected && tipPercent === percent,
+                  )}
+                  key={percent}
+                >
+                  <input
+                    type="radio"
+                    name="tip"
+                    checked={!customSelected && tipPercent === percent}
+                    onChange={() => handleTipSelect(percent)}
+                  />
+                  <strong>{percent === 0 ? 'No tip' : `${percent * 100}%`}</strong>
+                  <small>{formatCurrency(subtotal * percent)}</small>
+                </label>
+              ))}
+              <label className={selectedClassName('customer-tip-option', customSelected)}>
                 <input
                   type="radio"
                   name="tip"
-                  checked={!customSelected && tipPercent === percent}
-                  onChange={() => handleTipSelect(percent)}
+                  checked={customSelected}
+                  onChange={() => setCustomSelected(true)}
                 />
-                <strong>{percent === 0 ? 'No tip' : `${percent * 100}%`}</strong>
-                <small>{formatCurrency(subtotal * percent)}</small>
+                <strong>Custom</strong>
+                <small>Enter amount</small>
               </label>
-            ))}
-            <label className={selectedClassName('customer-tip-option', customSelected)}>
-              <input
-                type="radio"
-                name="tip"
-                checked={customSelected}
-                onChange={() => setCustomSelected(true)}
-              />
-              <strong>Custom</strong>
-              <small>Enter amount</small>
-            </label>
-          </div>
+            </div>
+          </fieldset>
           {customSelected && (
             <label className="customer-custom-tip">
               Custom tip amount
               <input
                 type="number"
+                aria-label="Custom tip amount in dollars"
                 min="0"
                 step="0.01"
                 value={customTip}
@@ -132,30 +140,32 @@ export default function CheckoutScreen({
               />
             </label>
           )}
-          <div className="customer-payment-heading">Payment method</div>
-          <label className={selectedClassName('customer-payment-choice', method === 'CREDIT_CARD')}>
-            <input
-              type="radio"
-              name="payment"
-              checked={method === 'CREDIT_CARD'}
-              onChange={() => setMethod('CREDIT_CARD')}
-            />
-            <span><b>Credit or debit card</b></span>
-          </label>
-          <label
-            className={selectedClassName('customer-payment-choice', method === 'DINING_DOLLARS')}
-          >
-            <input
-              type="radio"
-              name="payment"
-              checked={method === 'DINING_DOLLARS'}
-              onChange={() => setMethod('DINING_DOLLARS')}
-            />
-            <span>
-              <b>Dining dollars</b>
-              <small>Campus account</small>
-            </span>
-          </label>
+          <fieldset className="customer-choice-group customer-payment-options">
+            <legend>Payment method</legend>
+            <label className={selectedClassName('customer-payment-choice', method === 'CREDIT_CARD')}>
+              <input
+                type="radio"
+                name="payment"
+                checked={method === 'CREDIT_CARD'}
+                onChange={() => setMethod('CREDIT_CARD')}
+              />
+              <span><b>Credit or debit card</b></span>
+            </label>
+            <label
+              className={selectedClassName('customer-payment-choice', method === 'DINING_DOLLARS')}
+            >
+              <input
+                type="radio"
+                name="payment"
+                checked={method === 'DINING_DOLLARS'}
+                onChange={() => setMethod('DINING_DOLLARS')}
+              />
+              <span>
+                <b>Dining dollars</b>
+                <small>Campus account</small>
+              </span>
+            </label>
+          </fieldset>
           {error && <p className="customer-action-error" role="alert">{error}</p>}
           <button
             className="customer-primary-button customer-place-button"

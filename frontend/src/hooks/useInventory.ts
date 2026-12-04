@@ -12,6 +12,7 @@ export function useInventory() {
   const [restockQuantity, setRestockQuantity] = useState('')
   const [restocking, setRestocking] = useState(false)
   const [error, setError] = useState('')
+  const [statusMessage, setStatusMessage] = useState('')
   const loading = loadedCategory !== category
 
   useEffect(() => {
@@ -49,6 +50,7 @@ export function useInventory() {
     setEditingItem(null)
     setRestockQuantity('')
     setError('')
+    setStatusMessage('')
   }
 
   const saveRestock = async (item: InventoryItem) => {
@@ -60,6 +62,7 @@ export function useInventory() {
 
     setRestocking(true)
     setError('')
+    setStatusMessage('')
     try {
       await restockItem(item.name, quantity, category === 'UTENSILS')
       const [updatedItems, forecastData] = await Promise.all([
@@ -72,6 +75,7 @@ export function useInventory() {
       setForecasts(forecastData)
       setEditingItem(null)
       setRestockQuantity('')
+      setStatusMessage(`${quantity} added to ${item.name}.`)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The item could not be restocked.')
     } finally {
@@ -93,5 +97,7 @@ export function useInventory() {
     loading,
     error,
     setError,
+    statusMessage,
+    setStatusMessage,
   }
 }
