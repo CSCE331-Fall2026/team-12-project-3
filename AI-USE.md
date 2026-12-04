@@ -168,3 +168,9 @@ Create a ReadMe file that explains how the general design flow of the frontend
 **Prompt:** Document all functions and classes in the ml-model folder. The documentation should follow Google-style Python docstring conventions and only expose enough information that an API consumer would need to know. Follow PEP-8 formatting guidelines when writing these docstrings.
 
 **Output:** The result of commit ID `a6a8be5`.
+
+## 27. Add ONNX Runtime to Java Backend
+
+**Prompt:** Revise the daysUntilRestock method to instead use the .onnx restock predictor model. Read the ml-model folder to understand how it accepts inputs. The function should accept the last 7 days of input data for each ingredient being queried, generate 7 days of data for the ingredients, and then find the average rate of change to extrapolate the number of days until an item hits its restock threshold. Refer to the Dockerfile to see how the path to the ml model is passed to the java app. The ONNX runtime is in the pom.xml, so refer that for the version to use. Leave utensil restock prediction as-is.
+
+**Output:* The result of commit ID `51115ad`.
