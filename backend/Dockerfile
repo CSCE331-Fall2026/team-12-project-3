@@ -1,3 +1,9 @@
+FROM astral/uv:0.13 AS ml-model
+
+WORKDIR /dist
+RUN uv tool install huggingface-hub
+hf download KedarPanchal/csce-331-team-12-project-3-restock-predictor restock_predictor.onnx
+
 FROM maven:3.10-eclipse-temurin-17-noble AS build
 
 WORKDIR /app
@@ -6,7 +12,8 @@ RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:17-jdk-jammy AS runtime
 WORKDIR /app
+COPY --from=ml-model /dist/restock_predictor.onnx restock_predictor.onnx
 COPY --from=build /app/target/*.jar app.jar
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-DmodelPath=restock_predictor.onnx", "-jar", "app.jar"]
 
