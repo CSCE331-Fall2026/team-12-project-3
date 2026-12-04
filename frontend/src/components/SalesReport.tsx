@@ -42,6 +42,14 @@ function shortDate(value: string) {
   })
 }
 
+function accessibleDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
 function buildItemSales(report: SalesReportData): ItemSales[] {
   const totals: Record<string, number> = {}
   Object.values(report).forEach((items) => {
@@ -70,51 +78,69 @@ function SalesTrendChart({ dailySales }: { dailySales: DailySales[] }) {
   ]
 
   return (
-    <div className="sales-chart-scroll">
-      <svg
-        className="sales-chart"
-        viewBox="0 0 940 310"
-        role="img"
-        aria-label="Daily sales revenue trend"
-      >
-        <text className="sales-axis-title" x="14" y="18">Revenue (USD)</text>
-        {[0, 1, 2, 3, 4].map((step) => {
-          const value = (maxY / 4) * (4 - step)
-          const y = chart.top + step * ((chart.bottom - chart.top) / 4)
-          return (
-            <g key={step}>
-              <line className="sales-grid-line" x1={chart.left} y1={y} x2={chart.right} y2={y} />
-              <text className="sales-axis-label" x={chart.left - 10} y={y + 4} textAnchor="end">
-                {currency(value)}
-              </text>
-            </g>
-          )
-        })}
-        <line className="sales-axis-line" x1={chart.left} y1={chart.bottom} x2={chart.right} y2={chart.bottom} />
-        {points.length > 1 && (
-          <polyline
-            className="sales-trend-line"
-            points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
-          />
-        )}
-        {points.map(({ x, y }, index) => (
-          <circle className="sales-trend-point" key={dailySales[index].date} cx={x} cy={y} r="4" />
-        ))}
-        {dateLabels.map(({ date, x }, index) => date && (
-          <text
-            className="sales-axis-label"
-            key={`${date}-${index}`}
-            x={x}
-            y={chart.bottom + 22}
-            textAnchor={index === 0 ? 'start' : index === 2 ? 'end' : 'middle'}
-          >
-            {shortDate(date)}
+    <div>
+      <div className="sales-chart-scroll" tabIndex={0} role="region" aria-label="Daily sales chart">
+        <svg
+          className="sales-chart"
+          viewBox="0 0 940 310"
+          role="img"
+          aria-label="Daily sales revenue trend. A table of exact values follows."
+        >
+          <text className="sales-axis-title" x="14" y="18">Revenue (USD)</text>
+          {[0, 1, 2, 3, 4].map((step) => {
+            const value = (maxY / 4) * (4 - step)
+            const y = chart.top + step * ((chart.bottom - chart.top) / 4)
+            return (
+              <g key={step}>
+                <line className="sales-grid-line" x1={chart.left} y1={y} x2={chart.right} y2={y} />
+                <text className="sales-axis-label" x={chart.left - 10} y={y + 4} textAnchor="end">
+                  {currency(value)}
+                </text>
+              </g>
+            )
+          })}
+          <line className="sales-axis-line" x1={chart.left} y1={chart.bottom} x2={chart.right} y2={chart.bottom} />
+          {points.length > 1 && (
+            <polyline
+              className="sales-trend-line"
+              points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+            />
+          )}
+          {points.map(({ x, y }, index) => (
+            <circle className="sales-trend-point" key={dailySales[index].date} cx={x} cy={y} r="4" />
+          ))}
+          {dateLabels.map(({ date, x }, index) => date && (
+            <text
+              className="sales-axis-label"
+              key={`${date}-${index}`}
+              x={x}
+              y={chart.bottom + 22}
+              textAnchor={index === 0 ? 'start' : index === 2 ? 'end' : 'middle'}
+            >
+              {shortDate(date)}
+            </text>
+          ))}
+          <text className="sales-axis-title" x={(chart.left + chart.right) / 2} y="300" textAnchor="middle">
+            Date
           </text>
-        ))}
-        <text className="sales-axis-title" x={(chart.left + chart.right) / 2} y="300" textAnchor="middle">
-          Date
-        </text>
-      </svg>
+        </svg>
+      </div>
+      <details className="chart-data">
+        <summary>View daily sales data</summary>
+        <table>
+          <caption className="sr-only">
+            Daily revenue from {accessibleDate(dailySales[0].date)} to {accessibleDate(dailySales[dailySales.length - 1].date)}
+          </caption>
+          <thead>
+            <tr><th scope="col">Date</th><th scope="col">Revenue</th></tr>
+          </thead>
+          <tbody>
+            {dailySales.map(({ date, revenue }) => (
+              <tr key={date}><th scope="row">{accessibleDate(date)}</th><td>{currency(revenue)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   )
 }
