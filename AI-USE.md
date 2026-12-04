@@ -162,3 +162,9 @@ Create a ReadMe file that explains how the general design flow of the frontend
 
 **Prompt:** Deduplicated duplicate forecasted methods in the backend (ones that are not the daysUntil* methods) and refactor the frontend accordingly.
 **Output:** The result of commit ID `c47b0a2`.
+
+## 26. Document ML Model Training Code
+
+**Prompt:** Document all functions and classes in the ml-model folder. The documentation should follow Google-style Python docstring conventions and only expose enough information that an API consumer would need to know. Follow PEP-8 formatting guidelines when writing these docstrings.
+
+**Output:** The result of commit ID `a6a8be5`.
