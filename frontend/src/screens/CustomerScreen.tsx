@@ -8,6 +8,7 @@ import OrderSummary from '../components/customer/OrderSummary'
 import type { CartLine } from '../components/customer/OrderSummary'
 import { customerMenuCategories } from '../types'
 import type { CustomerPaymentMethod, GoogleProfile, MenuCategory, MenuItem } from '../types'
+import { translate, translateMenuItemName, translateMenuItemSize, useLanguage } from '../i18n'
 
 type CustomerScreenProps = { profile: GoogleProfile | null }
 type MenuData = { popular: MenuItem[]; categories: Record<string, MenuItem[]> }
@@ -28,8 +29,9 @@ function groupMenuItems(items: MenuItem[]) {
 }
 
 function ItemGrid({ groups, quantities, onChange }: ItemGridProps) {
+  const language = useLanguage()
   if (!groups.length) {
-    return <p className="customer-empty-category">No items in this section right now.</p>
+    return <p className="customer-empty-category">{translate(language, 'noItems')}</p>
   }
 
   return (
@@ -47,6 +49,7 @@ function ItemGrid({ groups, quantities, onChange }: ItemGridProps) {
 }
 
 export default function CustomerScreen({ profile }: CustomerScreenProps) {
+  const language = useLanguage()
   const [step, setStep] = useState<'menu' | 'checkout' | 'complete'>('menu')
   const [activeCategory, setActiveCategory] = useState<MenuCategory>('POPULAR')
   const [menu, setMenu] = useState<MenuData>({ popular: [], categories: {} })
@@ -132,8 +135,9 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
   const subtotal = lines.reduce((total, line) => total + line.item.price * line.quantity, 0)
 
   const handleQuantityChange = (item: MenuItem, quantity: number) => {
-    const size = item.size.charAt(0) + item.size.slice(1).toLowerCase()
-    setCartAnnouncement(`${size} ${item.name}: ${Math.max(0, quantity)} selected.`)
+    const size = translateMenuItemSize(item.size, language)
+    const name = translateMenuItemName(item.name, language)
+    setCartAnnouncement(`${size} ${name}: ${Math.max(0, quantity)} ${translate(language, 'selected')}.`)
     setQuantities((current) => {
       const next = { ...current }
       if (quantity <= 0) {
@@ -172,13 +176,13 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
       const totalPrice = Math.round((subtotal + tip + Number.EPSILON) * 100) / 100
       await placeCustomerOrder(itemMap, method, totalPrice)
       setSuccessNote(
-        `Your ${method === 'DINING_DOLLARS' ? 'dining dollars' : 'card'} payment was selected.`,
+        translate(language, 'paymentSelected').replace('{method}', translate(language, method === 'DINING_DOLLARS' ? 'diningDollars' : 'card')),
       )
       setStep('complete')
       setQuantities({})
     } catch (error) {
       setOrderError(
-        error instanceof Error ? error.message : 'Your order could not be placed. Please try again.',
+        error instanceof Error ? error.message : translate(language, 'orderFailed'),
       )
     } finally {
       setSubmitting(false)
@@ -203,18 +207,18 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
       <main className="customer-page customer-success-page">
         <section className="customer-success-card" aria-labelledby="order-success-title">
           <div className="customer-success-icon" aria-hidden="true">✓</div>
-          <div className="eyebrow orange">Order received</div>
+          <div className="eyebrow orange">{translate(language, 'orderReceived')}</div>
           <h1 id="order-success-title" ref={stepHeadingRef} tabIndex={-1}>
-            Thanks for your order!
+            {translate(language, 'thanksOrder')}
           </h1>
-          <p>Your order has been placed successfully.</p>
+          <p>{translate(language, 'orderPlaced')}</p>
           <small>{successNote}</small>
           <button
             className="customer-primary-button"
             type="button"
             onClick={() => setStep('menu')}
           >
-            Start a new order
+            {translate(language, 'startNewOrder')}
           </button>
         </section>
       </main>
@@ -225,50 +229,49 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
     ? menu.popular
     : (menu.categories[activeCategory] ?? [])
   const visibleGroups = groupMenuItems(visibleItems)
-  const activeCategoryLabel = customerMenuCategories.find(
-    (entry) => entry.id === activeCategory,
-  )?.label
-  const categoriesWithPopular = customerMenuCategories.map(({ id, label }) => {
+  const categoryTranslationKeys = { POPULAR: 'popular', ENTREE: 'entrees', SIDE: 'sides', APPETIZER: 'appetizers', DRINK: 'drinks' } as const
+  const activeCategoryLabel = translate(language, categoryTranslationKeys[activeCategory])
+  const categoriesWithPopular = customerMenuCategories.map(({ id }) => {
     const items = id === 'POPULAR' ? menu.popular : (menu.categories[id] ?? [])
-    return { id, label, groups: groupMenuItems(items) }
+    return { id, groups: groupMenuItems(items) }
   })
 
   return (
     <main className="customer-page customer-menu-page">
       <div className="customer-menu-heading">
         <div>
-          <div className="eyebrow orange">Made fresh for you</div>
-          <h1 ref={stepHeadingRef} tabIndex={-1}>What sounds good?</h1>
+          <div className="eyebrow orange">{translate(language, 'madeFresh')}</div>
+          <h1 ref={stepHeadingRef} tabIndex={-1}>{translate(language, 'menuTitle')}</h1>
           <p>
-            Pickup at <strong>MSC Food Court</strong><span> · </span>Ready in 12–18 min
+            {translate(language, 'pickupAt')} <strong>MSC Food Court</strong><span> · </span>{translate(language, 'readyIn')}
           </p>
         </div>
-        <div className="customer-stepper" role="group" aria-label="Order progress">
-          <b aria-current="step">01&nbsp; Menu</b>
+        <div className="customer-stepper" role="group" aria-label={translate(language, 'orderProgress')}>
+          <b aria-current="step">01&nbsp; {translate(language, 'menu')}</b>
           <i />
-          <span>02&nbsp; Checkout</span>
+          <span>02&nbsp; {translate(language, 'checkout')}</span>
         </div>
       </div>
       <CategoryTabs category={activeCategory} onSelect={handleCategorySelect} />
       <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {activeCategoryLabel}: {visibleGroups.length} {visibleGroups.length === 1 ? 'item' : 'items'}.
+        {activeCategoryLabel}: {visibleGroups.length} {visibleGroups.length === 1 ? translate(language, 'item') : translate(language, 'items')}.
       </span>
       {menuError && <p className="customer-menu-error" role="status">{menuError}</p>}
       {loading ? (
-        <div className="customer-loading" role="status">Loading the menu…</div>
+        <div className="customer-loading" role="status">{translate(language, 'loadingMenu')}</div>
       ) : (
         <div className="customer-menu-body">
           <div className="customer-menu-scroll">
             <div className="customer-mobile-sections">
-              {categoriesWithPopular.map(({ id, label, groups }) => (
+              {categoriesWithPopular.map(({ id, groups }) => (
                 <section
                   className="customer-menu-section"
                   key={id}
                   ref={(element) => { sectionRefs.current[id] = element }}
                 >
                   <div className="customer-section-heading">
-                    <h2>{label}</h2>
-                    <span>{groups.length} {groups.length === 1 ? 'item' : 'items'}</span>
+                    <h2>{translate(language, categoryTranslationKeys[id])}</h2>
+                    <span>{groups.length} {groups.length === 1 ? translate(language, 'item') : translate(language, 'items')}</span>
                   </div>
                   <ItemGrid
                     groups={groups}
@@ -281,7 +284,7 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
             <div className="customer-desktop-items">
               <div className="customer-section-heading">
                 <h2>{activeCategoryLabel}</h2>
-                <span>{visibleGroups.length} {visibleGroups.length === 1 ? 'item' : 'items'}</span>
+                <span>{visibleGroups.length} {visibleGroups.length === 1 ? translate(language, 'item') : translate(language, 'items')}</span>
               </div>
               <ItemGrid
                 groups={visibleGroups}

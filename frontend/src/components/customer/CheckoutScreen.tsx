@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { menuCategoryArt } from '../../types'
 import type { CustomerPaymentMethod } from '../../types'
 import type { CartLine } from './OrderSummary'
+import { translate, translateMenuItemName, translateMenuItemSize, useLanguage } from '../../i18n'
 
 type CheckoutScreenProps = {
   lines: CartLine[]
@@ -31,6 +32,7 @@ export default function CheckoutScreen({
   onBack,
   onPlaceOrder,
 }: CheckoutScreenProps) {
+  const language = useLanguage()
   const [tipPercent, setTipPercent] = useState(0.15)
   const [customTip, setCustomTip] = useState('')
   const [customSelected, setCustomSelected] = useState(false)
@@ -53,19 +55,19 @@ export default function CheckoutScreen({
     <main className="customer-page customer-checkout-page">
       <div className="customer-checkout-heading">
         <div>
-          <div className="eyebrow orange">Almost there</div>
-          <h1 ref={headingRef} tabIndex={-1}>Review &amp; pay</h1>
-          <p className="muted">Your favorites, ready to go.</p>
+          <div className="eyebrow orange">{translate(language, 'almostThere')}</div>
+          <h1 ref={headingRef} tabIndex={-1}>{translate(language, 'reviewPay')}</h1>
+          <p className="muted">{translate(language, 'favoritesReady')}</p>
         </div>
-        <div className="customer-stepper" role="group" aria-label="Order progress">
-          <span>01&nbsp; Menu</span>
+        <div className="customer-stepper" role="group" aria-label={translate(language, 'orderProgress')}>
+          <span>01&nbsp; {translate(language, 'menu')}</span>
           <i />
-          <b aria-current="step">02&nbsp; Checkout</b>
+          <b aria-current="step">02&nbsp; {translate(language, 'checkout')}</b>
         </div>
       </div>
       <div className="customer-checkout-grid">
         <section className="customer-panel">
-          <h2>Your order <span className="customer-count-pill">{itemCount} ITEMS</span></h2>
+          <h2>{translate(language, 'yourOrder')} <span className="customer-count-pill">{itemCount} {translate(language, 'items').toLocaleUpperCase(language === 'es' ? 'es' : 'en')}</span></h2>
           <ul className="customer-review-lines">
             {lines.map(({ item, quantity }) => (
               <li key={item.id}>
@@ -77,24 +79,24 @@ export default function CheckoutScreen({
                   )}
                 </div>
                 <span>
-                  <b>{item.name}</b>
-                  <small>{item.size.toLowerCase()} · Quantity {quantity}</small>
+                  <b>{translateMenuItemName(item.name, language)}</b>
+                  <small>{translateMenuItemSize(item.size, language)} · {translate(language, 'quantityLabel')} {quantity}</small>
                 </span>
                 <strong>{formatCurrency(item.price * quantity)}</strong>
               </li>
             ))}
           </ul>
           <div className="customer-cost-lines">
-            <div><span>Subtotal</span><b>{formatCurrency(subtotal)}</b></div>
-            <div><span>Tip</span><b>{formatCurrency(tip)}</b></div>
+            <div><span>{translate(language, 'subtotal')}</span><b>{formatCurrency(subtotal)}</b></div>
+            <div><span>{translate(language, 'tip')}</span><b>{formatCurrency(tip)}</b></div>
             <div className="customer-grand-total">
-              <span>Total</span><strong>{formatCurrency(total)}</strong>
+              <span>{translate(language, 'grandTotal')}</span><strong>{formatCurrency(total)}</strong>
             </div>
           </div>
         </section>
         <section className="customer-panel customer-payment-panel">
           <fieldset className="customer-choice-group">
-            <legend>Add a tip</legend>
+            <legend>{translate(language, 'addTip')}</legend>
             <div className="customer-tip-options">
               {tipOptions.map((percent) => (
                 <label
@@ -110,7 +112,7 @@ export default function CheckoutScreen({
                     checked={!customSelected && tipPercent === percent}
                     onChange={() => handleTipSelect(percent)}
                   />
-                  <strong>{percent === 0 ? 'No tip' : `${percent * 100}%`}</strong>
+                  <strong>{percent === 0 ? translate(language, 'noTip') : `${percent * 100}%`}</strong>
                   <small>{formatCurrency(subtotal * percent)}</small>
                 </label>
               ))}
@@ -121,17 +123,17 @@ export default function CheckoutScreen({
                   checked={customSelected}
                   onChange={() => setCustomSelected(true)}
                 />
-                <strong>Custom</strong>
-                <small>Enter amount</small>
+                <strong>{translate(language, 'custom')}</strong>
+                <small>{translate(language, 'enterAmount')}</small>
               </label>
             </div>
           </fieldset>
           {customSelected && (
             <label className="customer-custom-tip">
-              Custom tip amount
+              {translate(language, 'customTipAmount')}
               <input
                 type="number"
-                aria-label="Custom tip amount in dollars"
+                aria-label={translate(language, 'customTipDollars')}
                 min="0"
                 step="0.01"
                 value={customTip}
@@ -141,7 +143,7 @@ export default function CheckoutScreen({
             </label>
           )}
           <fieldset className="customer-choice-group customer-payment-options">
-            <legend>Payment method</legend>
+            <legend>{translate(language, 'paymentMethod')}</legend>
             <label className={selectedClassName('customer-payment-choice', method === 'CREDIT_CARD')}>
               <input
                 type="radio"
@@ -149,7 +151,7 @@ export default function CheckoutScreen({
                 checked={method === 'CREDIT_CARD'}
                 onChange={() => setMethod('CREDIT_CARD')}
               />
-              <span><b>Credit or debit card</b></span>
+              <span><b>{translate(language, 'creditDebit')}</b></span>
             </label>
             <label
               className={selectedClassName('customer-payment-choice', method === 'DINING_DOLLARS')}
@@ -161,8 +163,8 @@ export default function CheckoutScreen({
                 onChange={() => setMethod('DINING_DOLLARS')}
               />
               <span>
-                <b>Dining dollars</b>
-                <small>Campus account</small>
+                <b>{translate(language, 'diningDollars')}</b>
+                <small>{translate(language, 'campusAccount')}</small>
               </span>
             </label>
           </fieldset>
@@ -173,10 +175,10 @@ export default function CheckoutScreen({
             disabled={submitting}
             onClick={() => onPlaceOrder(tip, method)}
           >
-            {submitting ? 'Placing order…' : `Place order · ${formatCurrency(total)}`}
+            {submitting ? translate(language, 'placingOrder') : `${translate(language, 'placeOrder')} · ${formatCurrency(total)}`}
           </button>
           <button className="customer-back-button" type="button" onClick={onBack}>
-            ← Back to menu
+            ← {translate(language, 'backMenu')}
           </button>
         </section>
       </div>

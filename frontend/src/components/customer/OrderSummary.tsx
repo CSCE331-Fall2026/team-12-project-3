@@ -1,4 +1,5 @@
 import type { MenuItem } from '../../types'
+import { translate, translateMenuItemName, translateMenuItemSize, useLanguage } from '../../i18n'
 
 export type CartLine = { item: MenuItem; quantity: number }
 
@@ -19,20 +20,22 @@ export default function OrderSummary({
   onCheckout,
   mobile = false,
 }: OrderSummaryProps) {
+  const language = useLanguage()
   const itemCount = lines.reduce((total, line) => total + line.quantity, 0)
+  const countLabel = itemCount === 1 ? translate(language, 'item') : translate(language, 'items')
 
   return (
     <aside
       className={`customer-order-summary ${mobile ? 'customer-order-summary-mobile' : ''}`}
-      aria-label="Current order"
+      aria-label={translate(language, 'currentOrder')}
     >
       {mobile ? (
         <>
           <div className="customer-mobile-total">
             <strong aria-live="polite" aria-atomic="true">
-              {itemCount} {itemCount === 1 ? 'item' : 'items'}
+              {itemCount} {countLabel}
             </strong>
-            <span>Subtotal <b>{formatCurrency(subtotal)}</b></span>
+            <span>{translate(language, 'subtotal')} <b>{formatCurrency(subtotal)}</b></span>
           </div>
           <button
             className="customer-primary-button"
@@ -40,15 +43,15 @@ export default function OrderSummary({
             disabled={!itemCount}
             onClick={onCheckout}
           >
-            View order <span aria-hidden="true">→</span>
+            {translate(language, 'viewOrder')} <span aria-hidden="true">→</span>
           </button>
         </>
       ) : (
         <>
           <div className="customer-summary-heading">
-            <strong>Your order</strong>
+            <strong>{translate(language, 'yourOrder')}</strong>
             <span aria-live="polite" aria-atomic="true">
-              {itemCount} {itemCount === 1 ? 'item' : 'items'}
+              {itemCount} {countLabel}
             </span>
           </div>
           {lines.length ? (
@@ -56,10 +59,10 @@ export default function OrderSummary({
               {lines.map(({ item, quantity }) => (
                 <li key={item.id}>
                   <span>
-                    <b>{item.name}</b>
+                    <b>{translateMenuItemName(item.name, language)}</b>
                     <small>
-                      {item.size.toLowerCase()} · Qty {quantity} ·{' '}
-                      {formatCurrency(item.price)} each
+                      {translateMenuItemSize(item.size, language)} · {translate(language, 'quantityLabel')} {quantity} ·{' '}
+                      {formatCurrency(item.price)} {translate(language, 'each')}
                     </small>
                   </span>
                   <strong>{formatCurrency(item.price * quantity)}</strong>
@@ -68,11 +71,11 @@ export default function OrderSummary({
             </ul>
           ) : (
             <p className="customer-cart-empty">
-              Your order is empty.<br />Add something delicious to get started.
+              {translate(language, 'emptyOrder')}<br />{translate(language, 'emptyOrderHint')}
             </p>
           )}
           <div className="customer-subtotal">
-            <span>Subtotal</span>
+            <span>{translate(language, 'subtotal')}</span>
             <strong>{formatCurrency(subtotal)}</strong>
           </div>
           <button
@@ -81,9 +84,9 @@ export default function OrderSummary({
             disabled={!itemCount}
             onClick={onCheckout}
           >
-            Continue to checkout <span aria-hidden="true">→</span>
+            {translate(language, 'continueCheckout')} <span aria-hidden="true">→</span>
           </button>
-          <p className="customer-summary-note">Choose your tip and payment at checkout.</p>
+          <p className="customer-summary-note">{translate(language, 'tipPaymentHint')}</p>
         </>
       )}
     </aside>
