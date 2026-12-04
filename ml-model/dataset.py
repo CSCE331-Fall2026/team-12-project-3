@@ -12,14 +12,47 @@ from torch.utils.data import Dataset
 # Helper function for converting dates
 # Source: https://developer.nvidia.com/blog/three-approaches-to-encoding-time-information-as-features-for-ml-models/
 def date_sin(period: int) -> FunctionTransformer:
+    """Encode date values as the sine of their position in a cycle.
+
+    Args:
+        period: Length of one full cycle in days, such as 12 for months
+            or 365 for days of the year.
+
+    Returns:
+        A transformer applying the sine encoding to its input.
+    """
     return FunctionTransformer(lambda x: np.sin(2 * np.pi * x / period))
 
 
 def date_cos(period: int) -> FunctionTransformer:
+    """Encode date values as the cosine of their position in a cycle.
+
+    Args:
+        period: Length of one full cycle in days, such as 12 for months
+            or 365 for days of the year.
+
+    Returns:
+        A transformer applying the cosine encoding to its input.
+    """
     return FunctionTransformer(lambda x: np.cos(2 * np.pi * x / period))
 
 
 def dataframe_splits(df: pd.DataFrame, prefix: str = "ingredient") -> list[int]:
+    """Find the row indices where each ingredient block begins.
+
+    Rows are assumed to be grouped by ingredient and sorted by day within
+    each group.
+
+    Args:
+        df: Dataframe containing one ingredient indicator column per
+            ingredient.
+        prefix: Column-name prefix used by the ingredient indicator
+            columns.
+
+    Returns:
+        Row indices at which the indicator values change, that is, the
+        first row of every ingredient block after the first one.
+    """
     np_arr = df.filter(like=prefix).to_numpy(dtype=np.float32)
     changed = np.any(np_arr[1:] != np_arr[:-1], axis=1)
     return (np.flatnonzero(changed) + 1).tolist()
@@ -27,6 +60,15 @@ def dataframe_splits(df: pd.DataFrame, prefix: str = "ingredient") -> list[int]:
 
 # Helper functions for filling missing data
 def assign_month(days: np.array) -> int:
+    """Map day-of-year values to calendar month numbers.
+
+    Args:
+        days: Array of day-of-year values in the range 1 to 365.
+
+    Returns:
+        Array of month numbers from 1 to 12, with 0 for values outside
+        the supported range.
+    """
     conditions = [
         (days >= 1) & (days <= 31),
         (days >= 32) & (days <= 59),
@@ -45,6 +87,18 @@ def assign_month(days: np.array) -> int:
 
 
 def fill_frame(df: pd.DataFrame, lookahead: int = 7) -> pd.DataFrame:
+    """Add zero-usage rows for every day an ingredient was not ordered.
+
+    Args:
+        df: Usage records for a single ingredient, sorted by
+            ``absolute_day`` starting at day 1.
+        lookahead: Window length used by the model. Currently unused;
+            accepted for symmetry with ``WindowedDataset``.
+
+    Returns:
+        The original rows plus the inserted rows, sorted by
+        ``absolute_day`` and re-indexed from zero.
+    """
     num_years = int(df["absolute_day"].max().item()) // 365 + 1
     ingredient_name = df['name'].iloc[0]
     day_range = range(1, num_years * 365 + 1)
@@ -62,6 +116,28 @@ def fill_frame(df: pd.DataFrame, lookahead: int = 7) -> pd.DataFrame:
 
 # Define custom dataset class
 class WindowedDataset(Dataset):
+    """Sliding windows of daily usage used as sequence-model samples.
+
+    Each item is ``lookahead`` consecutive feature rows followed by the
+    target quantity for the day after the window. Windows never span two
+    ingredients; a window that would run past the end of an ingredient
+    block is padded with rows from the start of the same block.
+
+    Args:
+        df: Feature dataframe whose target column is
+            ``total_quantity``.
+        splits: Ascending row indices of the first row of each ingredient
+            block. Defaults to one block covering the whole frame.
+        lookahead: Number of days in each window.
+
+    Attributes:
+        X: Feature rows as a float32 tensor of shape
+            ``(n_rows, n_features)``.
+        Y: Target values as a float32 tensor of shape ``(n_rows,)``.
+        splits: Ingredient block boundaries.
+        lookahead: Window length in days.
+    """
+
     def __init__(self, df: pd.DataFrame, splits: list[int], lookahead: int = 7):
         self.X = torch.tensor(
             df.to_numpy(dtype=np.float32), 
@@ -78,6 +154,15 @@ class WindowedDataset(Dataset):
         return len(self.X) - self.lookahead
 
     def __getitem__(self, i):
+        """Return the window starting at row ``i`` and its target.
+
+        Args:
+            i: Index of the first row of the window.
+
+        Returns:
+            A ``(window, target)`` pair, where the window has shape
+            ``(lookahead, n_features)`` and the target is a scalar.
+        """
         split_index = bisect.bisect_right(self.splits, i)
         end = self.splits[split_index] if split_index < len(self.splits) else len(self.X)
         start = self.splits[split_index - 1] if split_index > 0 else 0
@@ -91,6 +176,21 @@ class WindowedDataset(Dataset):
 
 
 def prepare_dataframe() -> pd.DataFrame:
+    """Build the training dataframe from ingredient usage in the database.
+
+    Reads connection settings from the ``DATABASE_USER``,
+    ``DATABASE_PASSWORD``, ``DATABASE_HOST``, and ``DATABASE_NAME``
+    environment variables. Missing days are filled with zero usage, date
+    features are encoded cyclically, and ingredient names are one-hot
+    encoded.
+
+    Returns:
+        Dataframe with one row per ingredient per day, the
+        ``total_quantity`` target, and ``ingredient_*`` indicator columns.
+
+    Raises:
+        SystemExit: If the database connection cannot be established.
+    """
     url = URL.create(
         "postgresql+psycopg",
         username=os.getenv("DATABASE_USER"),

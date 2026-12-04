@@ -9,6 +9,20 @@ from neural_net import *
 
 
 def main(hp_file: str, train_mode: str, model_folder: str):
+    """Load the data and run the requested training mode.
+
+    Reads the database connection settings from the ``.env`` file. In
+    ``hyperparameter_tuning`` mode the model is scored with time-series
+    cross-validation. In ``final_training`` mode it is trained on all
+    data, exported to ``model_folder``, and uploaded to the Hugging Face
+    Hub using the ``HF_USERNAME`` and ``HF_TOKEN`` environment variables.
+
+    Args:
+        hp_file: Path to the JSON file holding the hyperparameters.
+        train_mode: Either ``"hyperparameter_tuning"`` or
+            ``"final_training"``.
+        model_folder: Directory that receives the exported model.
+    """
     load_dotenv()
     df = prepare_dataframe()
     with open(hp_file, "r") as f:
