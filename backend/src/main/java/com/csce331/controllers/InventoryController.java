@@ -406,12 +406,15 @@ public class InventoryController {
         operationId = "getPredictiveRestockReport",
         summary = "Predict when items will need restocking",
         description = "Returns, for every item in the requested location, the "
-            + "number of days until it reaches its restock threshold, estimated "
-            + "from its average use over the past week. A location of UTENSILS "
-            + "returns the utensil projections instead. Items with no use in the "
-            + "past week are reported as -1, and items already at or below their "
-            + "threshold are reported as 0. Responds with 400 for an unknown "
-            + "location and 500 if the database query fails.",
+            + "number of days until it reaches its restock threshold. Ingredient "
+            + "projections come from the trained restock model, which forecasts "
+            + "the next seven days of usage from the past seven days and "
+            + "extrapolates the stock using the average of those forecasts. A "
+            + "location of UTENSILS returns the utensil projections instead. "
+            + "Items whose forecast usage is zero are reported as -1, and items "
+            + "already at or below their threshold are reported as 0. Responds "
+            + "with 400 for an unknown location and 500 if the database query "
+            + "fails.",
         tags = {"Inventory"},
         requestBody = @OpenApiRequestBody(
             description = "The storage location to project. Use UTENSILS for "
@@ -423,8 +426,8 @@ public class InventoryController {
             @OpenApiResponse(
                 status = "200",
                 description = "Days until restock keyed by item name, with -1 for "
-                    + "items that had no use in the past week and 0 for items "
-                    + "already at or below their threshold.",
+                    + "items whose forecast usage is zero and 0 for items already "
+                    + "at or below their threshold.",
                 content = @OpenApiContent(from = Map.class)
             ),
             @OpenApiResponse(
