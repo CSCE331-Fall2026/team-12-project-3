@@ -90,6 +90,7 @@ public class App {
             config.routes.delete("/manager/endday", InventoryController::endDay);
             config.routes.post("/manager/restockreport", InventoryController::restockReport);
             config.routes.post("manager/predictiverestocking", InventoryController::predictiveRestocking);
+            config.routes.get("/manager/inventoryhistory", InventoryController::inventoryHistory);
             config.routes.get("/manager/menuitems", MenuItemController::allMenuItems);
             config.routes.post("/manager/menuitems", MenuItemController::menuItemByCategory);
             config.routes.patch("/manager/menuitems/price", MenuItemController::updatePrice);

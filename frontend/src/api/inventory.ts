@@ -29,6 +29,23 @@ export async function fetchDaysUntilRestock(
   return response.json() as Promise<Record<string, number>>
 }
 
+export type InventorySnapshot = { date: string; quantity: number }
+
+export async function fetchInventoryHistory(
+  item: string,
+  category: InventoryCategory,
+  startDate: string,
+  endDate: string,
+): Promise<InventorySnapshot[]> {
+  const query = new URLSearchParams({ item, category, startDate, endDate })
+  const response = await apiFetch(`/manager/inventoryhistory?${query}`)
+  if (!response.ok) {
+    const detail = (await response.text()).trim()
+    throw new Error(detail || 'Inventory history could not be loaded.')
+  }
+  return response.json() as Promise<InventorySnapshot[]>
+}
+
 export async function restockItem(name: string, quantity: number, isUtensil: boolean) {
   const response = await apiFetch('/manager/restock/', {
     method: 'PUT',

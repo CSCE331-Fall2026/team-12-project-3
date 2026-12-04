@@ -3,6 +3,7 @@ DROP TABLE IF EXISTS menu_ingredients;
 DROP TABLE IF EXISTS order_menu;
 DROP TABLE IF EXISTS utensils;
 DROP TABLE IF EXISTS inventory;
+DROP TABLE IF EXISTS inventory_history;
 DROP TABLE IF EXISTS ingredients;
 DROP TABLE IF EXISTS menu_items;
 DROP TABLE IF EXISTS orders;

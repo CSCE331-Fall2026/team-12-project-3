@@ -6,18 +6,22 @@ import java.sql.Statement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Date;
 
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
+import java.time.LocalDate;
 
 import com.csce331.common.DatabaseConnector;
 import com.csce331.common.ExceptionLogger;
+import com.csce331.common.InventoryHistory;
 
 import com.csce331.models.Ingredient;
 import com.csce331.models.IngredientRestockData;
 import com.csce331.models.InventoryLocation;
+import com.csce331.models.InventorySnapshot;
 import com.csce331.models.Unit;
 import com.csce331.models.Utensil;
 
@@ -222,6 +226,7 @@ public class InventoryManager extends DatabaseConnector {
      * @throws SQLException if the database update fails
      */
     public boolean restockIngredients(String itemName, int quantity) throws SQLException {
+        InventoryHistory.ensureStorage(this.getConnection());
         String rowsCountQuery = "SELECT COUNT(*) AS items FROM inventory;";
         String restockQuery = "INSERT INTO inventory (ingredient_id, quantity, restock_date) "
             + "SELECT id, ?, CURRENT_DATE FROM ingredients "
@@ -239,6 +244,7 @@ public class InventoryManager extends DatabaseConnector {
             restockStatement.setInt(1, quantity);
             restockStatement.setString(2, itemName);
             restockStatement.executeUpdate();
+            InventoryHistory.recordSnapshot(this.getConnection());
 
             rowsCountSet = countStatement.executeQuery(rowsCountQuery);
             rowsCountSet.next();
@@ -258,6 +264,7 @@ public class InventoryManager extends DatabaseConnector {
      * @throws SQLException if the database update fails
      */
     public void restockUtensils(String itemName, int quantity) throws SQLException {
+        InventoryHistory.ensureStorage(this.getConnection());
         String restockQuery = "UPDATE utensils "
             + "SET quantity = quantity + ? "
             + "WHERE name = ?;";
@@ -266,7 +273,9 @@ public class InventoryManager extends DatabaseConnector {
                 this.getConnection().prepareStatement(restockQuery)) {
             restockStatement.setInt(1, quantity);
             restockStatement.setString(2, itemName);
-            restockStatement.executeUpdate();
+            if (restockStatement.executeUpdate() > 0) {
+                InventoryHistory.recordSnapshot(this.getConnection());
+            }
         } catch (SQLException e) {
             ExceptionLogger.logException(e);
             throw e;
@@ -330,6 +339,7 @@ public class InventoryManager extends DatabaseConnector {
      * @throws SQLException if the database delete fails
      */
     public int endDay() throws SQLException {
+        InventoryHistory.ensureStorage(this.getConnection());
         int deletionCount = 0;
         
         String deleteQuery = "DELETE FROM inventory "
@@ -339,12 +349,56 @@ public class InventoryManager extends DatabaseConnector {
 
         try (Statement deleteStatement = this.createStatement()) {
             deletionCount = deleteStatement.executeUpdate(deleteQuery);
+            if (deletionCount > 0) {
+                InventoryHistory.recordSnapshot(this.getConnection());
+            }
         } catch (SQLException e) {
             ExceptionLogger.logException(e);
             throw e;
         }
 
         return deletionCount;
+    }
+
+    /**
+     * Returns the latest inventory quantity recorded on each date in the range.
+     *
+     * @param itemName the inventory item
+     * @param category the item's storage location
+     * @param startDate the first date to include
+     * @param endDate the last date to include
+     * @return daily inventory snapshots
+     * @throws SQLException if the history query fails
+     */
+    public List<InventorySnapshot> inventoryHistory(
+            String itemName, InventoryLocation category, LocalDate startDate, LocalDate endDate)
+            throws SQLException {
+        InventoryHistory.ensureStorage(this.getConnection());
+        List<InventorySnapshot> snapshots = new ArrayList<>();
+        String query = "SELECT DISTINCT ON (snapshot_date) snapshot_date, quantity "
+            + "FROM inventory_history "
+            + "WHERE item_name = ? AND category = ? AND snapshot_date BETWEEN ? AND ? "
+            + "ORDER BY snapshot_date, captured_at DESC, snapshot_id DESC;";
+
+        try (PreparedStatement statement = this.getConnection().prepareStatement(query)) {
+            statement.setString(1, itemName);
+            statement.setString(2, category.name());
+            statement.setDate(3, Date.valueOf(startDate));
+            statement.setDate(4, Date.valueOf(endDate));
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    snapshots.add(new InventorySnapshot(
+                        resultSet.getDate("snapshot_date").toLocalDate().toString(),
+                        resultSet.getBigDecimal("quantity")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            ExceptionLogger.logException(e);
+            throw e;
+        }
+
+        return snapshots;
     }
     
     /**

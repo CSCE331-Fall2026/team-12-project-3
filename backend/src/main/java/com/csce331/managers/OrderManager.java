@@ -18,6 +18,7 @@ import java.util.Map;
 
 import com.csce331.common.DatabaseConnector;
 import com.csce331.common.ExceptionLogger;
+import com.csce331.common.InventoryHistory;
 
 import com.csce331.models.MenuItem;
 import com.csce331.models.MenuItemCategory;
@@ -161,6 +162,7 @@ public class OrderManager extends DatabaseConnector {
 
         String dbPaymentType = method.name().toLowerCase().replace("_", " ");
         Connection conn = this.getConnection();
+        InventoryHistory.ensureStorage(conn);
 
         try {
             conn.setAutoCommit(false);
@@ -196,6 +198,7 @@ public class OrderManager extends DatabaseConnector {
 
             // Remove the ingredients used by this order from inventory
             this.removeInventoryForOrder(conn, generatedOrderId);
+            InventoryHistory.recordSnapshot(conn);
 
             conn.commit();
             return generatedOrderId;
