@@ -45,18 +45,20 @@ def assign_month(days: np.array) -> int:
 
 
 def fill_frame(df: pd.DataFrame, lookahead: int = 7) -> pd.DataFrame:
-    # Assume one ingredient per frame
+    # TODO: Make range be a multiple of the number of years of data
+    num_years = int(df["absolute_day"].max().item()) // 365 + 1
     ingredient_name = df['name'].iloc[0]
-    day_range = range(1, 366)
-    missing_days = np.setdiff1d(day_range, df['order_day'])
+    day_range = range(1, num_years * 365 + 1)
+    missing_days = np.setdiff1d(day_range, df["absolute_day"])
+    day_of_year = (missing_days - 1) % 365 + 1
     new_rows = pd.DataFrame({
         "name": ingredient_name,
-        "order_day": missing_days,
-        "order_month": assign_month(missing_days),
+        "order_day": day_of_year,
+        "order_month": assign_month(day_of_year),
+        "absolute_day": missing_days,
         "total_quantity": 0.0
         })
-
-    return pd.concat([df, new_rows], ignore_index=True).sort_values(by="order_day").reset_index(drop=True)
+    return pd.concat([df, new_rows], ignore_index=True).sort_values(by="absolute_day").reset_index(drop=True)
 
 
 # Define custom dataset class
@@ -123,7 +125,9 @@ def prepare_dataframe() -> pd.DataFrame:
         i.name, 
         EXTRACT(MONTH FROM o.order_date) AS order_month, 
         EXTRACT(DOY FROM o.order_date) AS order_day,
-        SUM(mi.quantity * om.quantity) AS total_quantity
+        EXTRACT(YEAR FROM o.order_date) AS order_year,
+        SUM(mi.quantity * om.quantity) AS total_quantity,
+        (EXTRACT(YEAR FROM o.order_date) - (SELECT MIN(EXTRACT(YEAR FROM order_date)) FROM orders)) * 365 + EXTRACT(DOY FROM o.order_date) AS absolute_day
     FROM orders AS o
     JOIN order_menu AS om
     ON o.id = om.order_id
@@ -155,7 +159,7 @@ def prepare_dataframe() -> pd.DataFrame:
     order_data["order_day_cos"] = date_cos(365).fit_transform(order_data[["order_day"]])
     
     # Drop irrelevant columns
-    order_data.drop(columns=["order_month", "order_day"], inplace=True)
+    order_data.drop(columns=["order_month", "order_day", "absolute_day"], inplace=True)
     print("Feature engineering completed successfully.") 
 
     return pd.get_dummies(
