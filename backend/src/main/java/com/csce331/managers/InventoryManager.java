@@ -13,10 +13,12 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 import com.csce331.common.DatabaseConnector;
 import com.csce331.common.ExceptionLogger;
 import com.csce331.common.InventoryHistory;
+import com.csce331.common.RestockPredictor;
 
 import com.csce331.models.Ingredient;
 import com.csce331.models.IngredientRestockData;
@@ -35,12 +37,26 @@ import com.csce331.models.Utensil;
  * @author Kedar Panchal
  */
 public class InventoryManager extends DatabaseConnector {
+    private RestockPredictor restockPredictor;
 
     /**
      * Creates a manager connected to the inventory database.
      */
     public InventoryManager() {
         super();
+    }
+
+    /**
+     * Returns the restock predictor, loading the model on first use.
+     *
+     * @return the predictor shared by this manager
+     */
+    private RestockPredictor getRestockPredictor() {
+        if (this.restockPredictor == null) {
+            this.restockPredictor = new RestockPredictor(
+                    System.getProperty("modelPath", "restock_predictor.onnx"));
+        }
+        return this.restockPredictor;
     }
 
     /**
@@ -498,62 +514,128 @@ public class InventoryManager extends DatabaseConnector {
     
     /**
      * Estimates how many days each ingredient in the given location will last
-     * before its stock reaches the restock threshold, based on the quantity
-     * used in orders over the past seven days.
+     * before its stock reaches the restock threshold.
      *
-     * <p>An ingredient already at or below its threshold is reported as 0. An
-     * ingredient with no use in the past week has no measurable usage rate, so
-     * its estimate is not meaningful.
+     * <p>The quantity used on each of the last seven days is fed to the trained
+     * restock predictor, which forecasts the next seven days of usage for the
+     * ingredient. The average of those forecasts is the average rate at which
+     * the stock drops each day, and the stock is projected to fall at that rate
+     * until it reaches the threshold. An ingredient already at or below its
+     * threshold is reported as 0. An ingredient whose forecast usage is zero has
+     * no measurable usage rate, so its estimate is not meaningful and is
+     * reported as -1.
      *
      * @param location the inventory location to project
      * @return the estimated days until restock, keyed by ingredient name
      * @throws SQLException if the database query fails
+     * @throws IllegalStateException if the restock predictor cannot be loaded
+     *         or run
      */
     public Map<String, Integer> daysUntilRestock(InventoryLocation location) throws SQLException {
         Map<String, Integer> restockMap = new HashMap<>();
+        String locationName = location.toString().toLowerCase();
+        LocalDate windowStart = LocalDate.now().minusDays(6);
 
-        String restockQuery = "WITH last_week_ingredients AS ("
-                + "SELECT i.id, SUM(mi.quantity * om.quantity) AS total_quantity "
-                + "FROM ingredients AS i "
-                + "JOIN orders AS o "
-                + "ON o.order_date >= CURRENT_DATE - 7 "
-                + "JOIN order_menu AS om "
-                + "ON o.id = om.order_id "
-                + "JOIN menu_items AS m "
-                + "ON om.menu_item_id = m.id "
-                + "JOIN menu_ingredients AS mi "
-                + "ON m.id = mi.menu_item_id "
-                + "AND i.id = mi.ingredient_id "
-                + "GROUP BY i.id"
-            + ")"
-            + "SELECT i.name, COALESCE(SUM(inv.quantity), 0) AS total_quantity, COALESCE(lwi.total_quantity, 0) AS last_week_quantity, i.restock_threshold "
+        String usageQuery = "WITH recent_days AS ("
+                + "SELECT generate_series(CURRENT_DATE - 6, CURRENT_DATE, INTERVAL '1 day')::date AS day"
+            + "), location_ingredients AS ("
+                + "SELECT id, name FROM ingredients WHERE inventory_type = ?::inventory_location"
+            + "), daily_usage AS ("
+                + "SELECT i.id, o.order_date AS day, "
+                + "SUM(mi.quantity * om.quantity) AS total_quantity "
+                + "FROM orders AS o "
+                + "JOIN order_menu AS om ON o.id = om.order_id "
+                + "JOIN menu_items AS m ON om.menu_item_id = m.id "
+                + "JOIN menu_ingredients AS mi ON m.id = mi.menu_item_id "
+                + "JOIN ingredients AS i ON i.id = mi.ingredient_id "
+                + "WHERE o.order_date >= CURRENT_DATE - 6 "
+                + "GROUP BY i.id, o.order_date"
+            + ") "
+            + "SELECT li.name, rd.day, COALESCE(du.total_quantity, 0) AS total_quantity "
+            + "FROM location_ingredients AS li "
+            + "CROSS JOIN recent_days AS rd "
+            + "LEFT JOIN daily_usage AS du ON du.id = li.id AND du.day = rd.day "
+            + "ORDER BY li.name, rd.day;";
+
+        String namesQuery = "SELECT DISTINCT i.name "
             + "FROM ingredients AS i "
-            + "LEFT JOIN inventory AS inv "
-            + "ON i.id = inv.ingredient_id "
-            + "LEFT JOIN last_week_ingredients AS lwi "
-            + "ON i.id = lwi.id "
-            + "WHERE i.inventory_type = ?::inventory_location "
-            + "GROUP BY i.name, lwi.total_quantity, i.restock_threshold;";
+            + "JOIN menu_ingredients AS mi ON mi.ingredient_id = i.id "
+            + "JOIN menu_items AS m ON m.id = mi.menu_item_id "
+            + "JOIN order_menu AS om ON om.menu_item_id = m.id "
+            + "ORDER BY i.name;";
 
-        try (PreparedStatement restockStatement = 
-                this.getConnection().prepareStatement(restockQuery)) {
-            restockStatement.setString(1, location.toString().toLowerCase());
-            ResultSet restockResultSet = restockStatement.executeQuery();
-            while (restockResultSet.next()) {
-                // quantity - x * last_week_quantity / 7 = restock_threshold
-                String name = restockResultSet.getString("name");
-                int totalQuantity = restockResultSet.getInt("total_quantity");
-                int lastWeekQuantity = restockResultSet.getInt("last_week_quantity");
-                int restockThreshold = restockResultSet.getInt("restock_threshold");
-                if (lastWeekQuantity == 0) {
-                    restockMap.put(name, -1);
-                    continue;
+        String quantityQuery = "SELECT i.name, i.restock_threshold, "
+            + "COALESCE(SUM(inv.quantity), 0) AS total_quantity "
+            + "FROM ingredients AS i "
+            + "LEFT JOIN inventory AS inv ON i.id = inv.ingredient_id "
+            + "WHERE i.inventory_type = ?::inventory_location "
+            + "GROUP BY i.id, i.name, i.restock_threshold;";
+
+        try {
+            Map<String, float[]> recentUsage = new HashMap<>();
+            try (PreparedStatement usageStatement =
+                    this.getConnection().prepareStatement(usageQuery)) {
+                usageStatement.setString(1, locationName);
+                try (ResultSet usageResultSet = usageStatement.executeQuery()) {
+                    while (usageResultSet.next()) {
+                        String name = usageResultSet.getString("name");
+                        float[] usage = recentUsage.computeIfAbsent(
+                                name, key -> new float[7]);
+                        int dayIndex = (int) ChronoUnit.DAYS.between(windowStart,
+                                usageResultSet.getDate("day").toLocalDate());
+                        if (dayIndex >= 0 && dayIndex < usage.length) {
+                            usage[dayIndex] = usageResultSet.getFloat("total_quantity");
+                        }
+                    }
                 }
-                int daysUntilRestock = (int)Math.ceil((totalQuantity - restockThreshold) / (lastWeekQuantity / 7.0));
-                if (daysUntilRestock < 0) {
-                    restockMap.put(name, 0);
-                } else {
-                    restockMap.put(name, daysUntilRestock);
+            }
+
+            List<String> ingredientNames = new ArrayList<>();
+            try (Statement namesStatement = this.createStatement();
+                    ResultSet namesResultSet = namesStatement.executeQuery(namesQuery)) {
+                while (namesResultSet.next()) {
+                    ingredientNames.add(namesResultSet.getString("name"));
+                }
+            }
+
+            RestockPredictor predictor = this.getRestockPredictor();
+            try (PreparedStatement quantityStatement =
+                    this.getConnection().prepareStatement(quantityQuery)) {
+                quantityStatement.setString(1, locationName);
+                try (ResultSet quantityResultSet = quantityStatement.executeQuery()) {
+                    while (quantityResultSet.next()) {
+                        String name = quantityResultSet.getString("name");
+                        double totalQuantity = quantityResultSet.getDouble("total_quantity");
+                        int restockThreshold = quantityResultSet.getInt("restock_threshold");
+
+                        // The model has no indicator column for an ingredient it
+                        // never saw an order for, so it cannot forecast it.
+                        if (!ingredientNames.contains(name)) {
+                            restockMap.put(name, -1);
+                            continue;
+                        }
+
+                        float[] usage = recentUsage.get(name);
+                        if (usage == null) {
+                            usage = new float[7];
+                        }
+                        double[] forecast = predictor.forecast(
+                                name, ingredientNames, usage, windowStart);
+
+                        double averageDailyUsage = 0.0;
+                        for (double dailyUsage : forecast) {
+                            averageDailyUsage += dailyUsage;
+                        }
+                        averageDailyUsage /= forecast.length;
+
+                        if (averageDailyUsage <= 0.0) {
+                            restockMap.put(name, -1);
+                            continue;
+                        }
+                        int daysUntilRestock = (int) Math.ceil(
+                                (totalQuantity - restockThreshold) / averageDailyUsage);
+                        restockMap.put(name, Math.max(daysUntilRestock, 0));
+                    }
                 }
             }
         } catch (SQLException e) {
