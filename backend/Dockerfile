@@ -1,4 +1,4 @@
-FROM astral/uv:0.13 AS ml-model
+FROM astral/uv:0.13-python3.12-trixie AS ml-model
 
 WORKDIR /dist
 RUN uv tool install huggingface-hub
