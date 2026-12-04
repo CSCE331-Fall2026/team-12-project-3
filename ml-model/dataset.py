@@ -3,7 +3,6 @@ import bisect
 import torch
 import pandas as pd
 import numpy as np
-from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 from sklearn.preprocessing import FunctionTransformer
@@ -92,7 +91,6 @@ class WindowedDataset(Dataset):
 
 
 def prepare_dataframe() -> pd.DataFrame:
-    load_dotenv()
     url = URL.create(
         "postgresql+psycopg",
         username=os.getenv("DATABASE_USER"),

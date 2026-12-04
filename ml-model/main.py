@@ -2,11 +2,14 @@ import os
 import argparse
 import json
 
+from dotenv import load_dotenv
+
 from dataset import *
 from neural_net import *
 
 
 def main(hp_file: str, train_mode: str, model_folder: str):
+    load_dotenv()
     df = prepare_dataframe()
     with open(hp_file, "r") as f:
         hyperparameters = json.load(f)
@@ -28,6 +31,11 @@ def main(hp_file: str, train_mode: str, model_folder: str):
                 model_folder,
                 df, 
                 **params
+                )
+            upload_model(
+                os.getenv("HF_USERNAME", ""),
+                os.getenv("HF_TOKEN", ""),
+                model_folder
                 )
 
 

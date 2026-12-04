@@ -12,6 +12,7 @@ from torch.utils.data import DataLoader, Dataset
 from torch.optim import Optimizer
 from sklearn.model_selection import TimeSeriesSplit
 from sklearn.preprocessing import StandardScaler
+from huggingface_hub import login, HfApi
 
 from dataset import WindowedDataset, dataframe_splits
 
@@ -103,7 +104,7 @@ def train_model_cross_validation(
         min_lr: float = 1e-5,
         last_epoch: int = -1,
         weight_decay: float = 1e-4,
-):
+        ):
     folds = 5
     batch_size = 32
     total_fold_loss = 0.0
@@ -166,16 +167,16 @@ def train_model_cross_validation(
 
 
 def train_model_final(
-    model_folder: str,
-    df: pd.DataFrame,
-    hidden_size: int = 64,
-    layers: int = 2,
-    base_lr: float = 1e-3,
-    T_max: int = 20,
-    min_lr: float = 1e-5,
-    last_epoch: int = -1,
-    weight_decay: float = 1e-4,
-    ):
+        model_folder: str,
+        df: pd.DataFrame,
+        hidden_size: int = 64,
+        layers: int = 2,
+        base_lr: float = 1e-3,
+        T_max: int = 20,
+        min_lr: float = 1e-5,
+        last_epoch: int = -1,
+        weight_decay: float = 1e-4,
+        ):
     scale_cols = ["total_quantity"]
     loss_fn = nn.MSELoss()
     device_name = device()
@@ -208,3 +209,19 @@ def train_model_final(
     example_inputs = example_inputs.to(device_name)
     onnx_model = onnx.export(model, example_inputs, dynamo=True)
     onnx_model.save(os.path.join(model_folder, "restock_predictor.onnx"))
+
+
+def upload_model(
+        username: str,
+        access_token: str,
+        model_folder: str
+        ):
+    login(token=access_token)
+    api = HfApi()
+    repo_id = f"{username}/csce-331-team-12-project-3-restock-predictor"
+    api.create_repo(repo_id=repo_id, repo_type="model", exist_ok=True)
+    api.upload_folder(
+        folder_path=model_folder,
+        repo_id=repo_id,
+        repo_type="model",
+        )
