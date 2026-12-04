@@ -58,7 +58,7 @@ def train_fold(
             inputs, labels = inputs.to(training_device), labels.to(training_device)
             optimizer.zero_grad()
             outputs = model(inputs)
-            loss = loss_fn(outputs, labels)
+            loss = loss_fn(outputs.squeeze(-1), labels)
 
             loss.backward()
             optimizer.step()
@@ -68,9 +68,9 @@ def train_fold(
             if i % 10 == 9 or i == len(data_loader) - 1:
                 end_time = time.time()
                 if current_fold is not None:
-                    print(f"Fold {current_fold}, Epoch [{epoch + 1}/{n_epochs}], Step [{i + 1}/{len(data_loader)}], Loss: {current_loss / (i + 1):.4f}, Time: {end_time - start_time:.2f}s")
+                    print(f"Fold {current_fold}, Epoch [{epoch + 1}/{n_epochs}], Step [{i + 1}/{len(data_loader)}], Loss: {current_loss:.4f}, Time: {end_time - start_time:.2f}s")
                 else:
-                    print(f"Epoch [{epoch + 1}/{n_epochs}], Step [{i + 1}/{len(data_loader)}], Loss: {current_loss / (i + 1):.4f}, Time: {end_time - start_time:.2f}s")
+                    print(f"Epoch [{epoch + 1}/{n_epochs}], Step [{i + 1}/{len(data_loader)}], Loss: {current_loss:.4f}, Time: {end_time - start_time:.2f}s")
                 current_loss = 0.0
                 start_time = time.time()
             i += 1
@@ -88,7 +88,7 @@ def evaluate_fold(
         for inputs, labels in data_loader:
             inputs, labels = inputs.to(training_device), labels.to(training_device)
             outputs = model(inputs)
-            loss = loss_fn(outputs, labels)
+            loss = loss_fn(outputs.squeeze(-1), labels)
             total_loss += loss.item() * labels.size(0)
     average_loss = total_loss / len(data_loader.dataset)
     return total_loss, average_loss

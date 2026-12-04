@@ -1,4 +1,5 @@
 import os
+import bisect
 import torch
 import pandas as pd
 import numpy as np
@@ -73,30 +74,20 @@ class WindowedDataset(Dataset):
             dtype=torch.float32
             )
         self.splits = splits if splits else [len(df)]
-        self.split_index = 0
         self.lookahead = lookahead
 
     def __len__(self):
         return len(self.X) - self.lookahead
 
     def __getitem__(self, i):
-        # If the lookahead crosses a split boundary, return only up to the 
-        # split boundary. 
-        if (
-            self.split_index < len(self.splits) 
-            and i + self.lookahead >= self.splits[self.split_index]
-        ):
-            # Pad the output with the first week of the current split to 
-            # maintain the lookahead length.
-            week_start = self.splits[self.split_index] - self.lookahead
-            week_end = self.splits[self.split_index]
-            first_week_X = self.X[week_start:week_end]
-            first_week_Y = self.Y[week_start:week_end]
-            diff = self.splits[self.split_index] - i
-            padding = first_week_X[:self.lookahead - diff]
-            out_X = torch.cat((self.X[i:i + diff], padding), dim=0)
-            out_Y = first_week_Y[self.lookahead - diff]
-            self.split_index += 1
+        split_index = bisect.bisect_right(self.splits, i)
+        end = self.splits[split_index] if split_index < len(self.splits) else len(self.X)
+        start = self.splits[split_index - 1] if split_index > 0 else 0
+        if i + self.lookahead >= end:
+            diff = end - i
+            padding = self.X[start:start + (self.lookahead - diff)]
+            out_X = torch.cat((self.X[i:end], padding), dim=0)
+            out_Y = self.Y[start + (self.lookahead - diff)]
             return out_X, out_Y
         return self.X[i:i + self.lookahead], self.Y[i + self.lookahead]
 
