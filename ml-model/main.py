@@ -6,7 +6,7 @@ from dataset import *
 from neural_net import *
 
 
-def main(hp_file: str, train_mode: str):
+def main(hp_file: str, train_mode: str, model_folder: str):
     df = prepare_dataframe()
     with open(hp_file, "r") as f:
         hyperparameters = json.load(f)
@@ -22,8 +22,10 @@ def main(hp_file: str, train_mode: str):
         if train_mode == "hyperparameter_tuning":
             train_model_cross_validation(df, **params)
         else:
+            if not os.path.exists(model_folder):
+                os.makedirs(model_folder)
             train_model_final(
-                hyperparameters.get("model_folder", "dist"), 
+                model_folder,
                 df, 
                 **params
                 )
@@ -54,4 +56,4 @@ if __name__ == "__main__":
         )
     args = parser.parse_args()
 
-    main(args.hyperparameters, args.train_mode)
+    main(args.hyperparameters, args.train_mode, args.model_folder)

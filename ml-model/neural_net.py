@@ -205,5 +205,6 @@ def train_model_final(
         )
     train_fold(model, train_loader, optimizer, loss_fn, scheduler, device_name)
     example_inputs = torch.tensor(df.values[:7], dtype=torch.float32).unsqueeze(0)
+    example_inputs = example_inputs.to(device_name)
     onnx_model = onnx.export(model, example_inputs, dynamo=True)
     onnx_model.save(os.path.join(model_folder, "restock_predictor.onnx"))
