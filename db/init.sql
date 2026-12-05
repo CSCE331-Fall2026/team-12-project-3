@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     role user_role NOT NULL,
     google_id TEXT NOT NULL UNIQUE,
     id SERIAL PRIMARY KEY
-)
+);
 
 -- JUNCTION TABLES ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS order_menu (
