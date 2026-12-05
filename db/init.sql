@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS menu_items (
     item_category menu_category NOT NULL,
     item_size size_category NOT NULL,
     price DECIMAL(4, 2) NOT NULL CHECK (price >= 0),
-    image BYTEA,
+    image_url TEXT,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     id SERIAL PRIMARY KEY
 );
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     role user_role NOT NULL,
     google_id TEXT NOT NULL UNIQUE,
     id SERIAL PRIMARY KEY
-)
+);
 
 -- JUNCTION TABLES ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS order_menu (
@@ -177,6 +177,64 @@ INSERT INTO menu_items (name, item_category, item_size, price) VALUES
     ('Cream Cheese Rangoon', 'appetizer', 'small', 2.10),
     ('Cream Cheese Rangoon', 'appetizer', 'large', 8.00),
     ('Fortune Cookie', 'appetizer', 'medium', 0.00);
+
+-- MENU IMAGE POPULATION ------------------------------------------------------
+-- Each menu item points at its product photo from Panda Express' menu image
+-- CDN. All portion sizes of a dish share the same photo, so each image is set
+-- once by name. image_url is nullable: items without a product photo (the
+-- fountain drinks, bottled water, Super Greens, and the fortune cookie) keep
+-- their image_url unset.
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2024-01/Web-Site-PRG_MUSHROOM-CHICKEN.jpg?itok=jtcl0ZTC'
+    WHERE name = 'Mushroom Chicken';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/KUNG-PAO-CHICKEN.jpg?itok=1rNVHf_b'
+    WHERE name = 'Kung Pao Chicken';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/ORANGE-CHICKEN.jpg?itok=60VoLsW2'
+    WHERE name = 'The Original Orange Chicken';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2024-02/PEx_512x512_honey_sesame_chicken.jpg?itok=IpvRP1Ll'
+    WHERE name = 'Honey Sesame Chicken Breast';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2024-01/Grilled%20Teriyaki%20Chicken%402x.png?itok=8hdNX-Gi'
+    WHERE name = 'Grilled Teriyaki Chicken';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/BROCCOLI-BEEF.jpg?itok=ur1CRYzm'
+    WHERE name = 'Broccoli Beef';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/BEIJING-BEEF.jpg?itok=dXLmTHDm'
+    WHERE name = 'Beijing Beef';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/WHITE-STEAMED-RICE.jpg?itok=L4cv7ijz'
+    WHERE name = 'White Steamed Rice';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/FRIED-RICE.jpg?itok=exNgqCMm'
+    WHERE name = 'Fried Rice';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/CHOW-MEIN.jpg?itok=jO3BUC-u'
+    WHERE name = 'Chow Mein';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/VEGGIE-SPRING-ROLL.jpg?itok=i3udDeda'
+    WHERE name = 'Veggie Spring Roll';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2023-01/Chicken-Egg-Roll.jpg?itok=n2duITr0'
+    WHERE name = 'Chicken Egg Roll';
+
+UPDATE menu_items SET image_url =
+    'https://www.pandaexpress.ca/sites/ca/files/styles/product_tab_2x/public/2024-01/Rangoons.jpg?itok=TPvhnjGV'
+    WHERE name = 'Cream Cheese Rangoon';
 
 -- INGREDIENT POPULATION ------------------------------------------------------
 -- Add entree ingredients

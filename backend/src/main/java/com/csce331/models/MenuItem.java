@@ -118,11 +118,13 @@ public class MenuItem {
         private double price;
         private MenuItemSize size;
         private final MenuItemCategory category;
+        private String imageURL;
 
         /**
          * Creates a builder for a menu item with the given name and category.
-         * The price defaults to 0.0 and the size defaults to
-         * {@link MenuItemSize#MEDIUM}.
+         * The price defaults to 0.0, the size defaults to
+         * {@link MenuItemSize#MEDIUM}, and the image URL defaults to
+         * {@code null}.
          *
          * @param name the name of the menu item
          * @param category the category of the menu item
@@ -132,6 +134,7 @@ public class MenuItem {
             this.price = 0.0;
             this.size = MenuItemSize.MEDIUM;
             this.category = category;
+            this.imageURL = null;
         }
 
         /**
@@ -157,8 +160,20 @@ public class MenuItem {
         }
 
         /**
+         * Sets the image URL of the menu item.
+         *
+         * @param imageURL the image URL, or {@code null} if the item has no
+         *                 image
+         * @return this builder
+         */
+        public Builder imageURL(String imageURL) {
+            this.imageURL = imageURL;
+            return this;
+        }
+
+        /**
          * Builds the configured {@link MenuItem}. The item has no database
-         * identity yet, no image, and is marked available.
+         * identity yet and is marked available.
          *
          * @return a new menu item
          * @throws IllegalArgumentException if the name is null or empty, the
@@ -177,7 +192,7 @@ public class MenuItem {
                 throw new IllegalArgumentException("Menu item size cannot be null");
             }
 
-            return new MenuItem(0, name, category, size, price, null, true);
+            return new MenuItem(0, name, category, size, price, imageURL, true);
         }
     }
 }

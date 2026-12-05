@@ -174,3 +174,9 @@ Create a ReadMe file that explains how the general design flow of the frontend
 **Prompt:** Revise the daysUntilRestock method to instead use the .onnx restock predictor model. Read the ml-model folder to understand how it accepts inputs. The function should accept the last 7 days of input data for each ingredient being queried, generate 7 days of data for the ingredients, and then find the average rate of change to extrapolate the number of days until an item hits its restock threshold. Refer to the Dockerfile to see how the path to the ml model is passed to the java app. The ONNX runtime is in the pom.xml, so refer that for the version to use. Leave utensil restock prediction as-is.
 
 **Output:* The result of commit ID `51115ad`.
+
+## Scrape and Add Images for Menu Items
+
+**Prompt:** Extract all images from this site and add corresponding images as a field for each menu item in init.sql: https://www.pandaexpress.com/our-food. Make the image field nullable. Also then make the MenuItem object returned by Javalin API endpoints contain a String field for the image URL. Then make the frontend customer ordering side use these images instead pulled from the backend (from the MenuItem object). If the image is null, stick to using the current placeholder.
+
+**Output:** The result of commit ID `155c492`.

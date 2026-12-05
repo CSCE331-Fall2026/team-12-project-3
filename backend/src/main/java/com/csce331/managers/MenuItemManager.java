@@ -65,6 +65,7 @@ public class MenuItemManager extends DatabaseConnector {
                 MenuItem item = new MenuItem.Builder(name, category)
                     .size(size)
                     .price(price)
+                    .imageURL(resultSet.getString("image_url"))
                     .build();
                 menuItemsList.add(item);
             }
@@ -103,6 +104,7 @@ public class MenuItemManager extends DatabaseConnector {
                         MenuItem item = new MenuItem.Builder(name, category)
                             .size(size)
                             .price(price)
+                            .imageURL(resultSet.getString("image_url"))
                             .build();
                         menuItemsList.add(item);
                     }
