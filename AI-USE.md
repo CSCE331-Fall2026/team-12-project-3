@@ -175,8 +175,14 @@ Create a ReadMe file that explains how the general design flow of the frontend
 
 **Output:* The result of commit ID `51115ad`.
 
-## Scrape and Add Images for Menu Items
+## 28. Scrape and Add Images for Menu Items
 
 **Prompt:** Extract all images from this site and add corresponding images as a field for each menu item in init.sql: https://www.pandaexpress.com/our-food. Make the image field nullable. Also then make the MenuItem object returned by Javalin API endpoints contain a String field for the image URL. Then make the frontend customer ordering side use these images instead pulled from the backend (from the MenuItem object). If the image is null, stick to using the current placeholder.
 
 **Output:** The result of commit ID `155c492`.
+
+## 29. Sphinx Docs Refactor
+
+**Prompt:** Refactor the Python docs to be sphinx-style in the ml-model folder.
+
+**Output:** The result of commit ID `35f1cad`.
