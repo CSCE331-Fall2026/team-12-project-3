@@ -1,0 +1,9 @@
+{% extends "!layout.html" %}
+
+{# Link every generated page back to the documentation landing page. #}
+{% block sidebarlogo %}
+  <p class="docs-home-link" style="margin: 0 0 1.25rem; font-size: 0.9rem;">
+    <a href="../index.html">&larr; Documentation home</a>
+  </p>
+  {{ super() }}
+{% endblock %}
