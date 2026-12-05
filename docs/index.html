@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team 12 Project 3 &mdash; Documentation</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f7f9;
+      --surface: #ffffff;
+      --text: #1f2328;
+      --muted: #59636e;
+      --border: #d1d9e0;
+      --accent: #b3282d;
+      --accent-hover: #8f1f23;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15181c;
+        --surface: #1d2228;
+        --text: #e6edf3;
+        --muted: #9aa7b4;
+        --border: #30363d;
+        --accent: #e5575c;
+        --accent-hover: #f07277;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      width: min(960px, 90vw);
+      margin: 0 auto;
+      padding: 3rem 0;
+    }
+
+    header { text-align: center; margin-bottom: 3rem; }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .cards {
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      padding: 1.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
+    }
+
+    .card h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.3rem;
+    }
+
+    .card p {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      flex-grow: 1;
+    }
+
+    .card a {
+      align-self: flex-start;
+      display: inline-block;
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .card a:hover,
+    .card a:focus-visible { background: var(--accent-hover); }
+
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Team 12 Project 3</h1>
+      <p class="subtitle">API documentation for the Panda Express ordering system</p>
+    </header>
+
+    <section class="cards" aria-label="Documentation sets">
+      <article class="card">
+        <h2>Backend</h2>
+        <p>
+          Java API reference generated from Javadoc: controllers, managers,
+          models, request objects, and shared utilities.
+        </p>
+        <a href="backend/index.html">Open backend docs</a>
+      </article>
+
+      <article class="card">
+        <h2>ML model</h2>
+        <p>
+          Sphinx reference for the restock prediction model: data preparation,
+          the LSTM neural network, training routines, and export pipeline.
+        </p>
+        <a href="ml-model/index.html">Open ML model docs</a>
+      </article>
+    </section>
+
+    <footer>
+      <p>Generated automatically on every push to <code>main</code>.</p>
+    </footer>
+  </main>
+</body>
+</html>

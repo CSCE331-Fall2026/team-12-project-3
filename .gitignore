@@ -21,3 +21,7 @@ db/inventory.sql
 
 # Frontend artifacts
 .vercel
+
+# Documentation builds
+ml-model/docs/_build
+_site

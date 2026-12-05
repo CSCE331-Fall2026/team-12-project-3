@@ -21,9 +21,9 @@ from dataset import WindowedDataset, dataframe_splits
 def device() -> str:
     """Select the fastest available device for training.
 
-    Returns:
-        ``"cuda"`` if a CUDA GPU is available, ``"mps"`` if Apple Metal
-        acceleration is available, otherwise ``"cpu"``.
+    :returns: ``"cuda"`` if a CUDA GPU is available, ``"mps"`` if Apple
+        Metal acceleration is available, otherwise ``"cpu"``.
+    :rtype: str
     """
     if torch.cuda.is_available():
         return "cuda"
@@ -36,12 +36,11 @@ def device() -> str:
 class RestockPredictor(nn.Module):
     """LSTM regressor predicting next-day ingredient usage.
 
-    Args:
-        n_features: Number of input features per day.
-        n_hidden: Hidden size of the LSTM.
-        n_layers: Number of stacked LSTM layers.
-        n_output: Number of output values, normally 1 for a quantity
-            prediction.
+    :param n_features: Number of input features per day.
+    :param n_hidden: Hidden size of the LSTM.
+    :param n_layers: Number of stacked LSTM layers.
+    :param n_output: Number of output values, normally 1 for a quantity
+        prediction.
     """
 
     def __init__(self, n_features, n_hidden, n_layers, n_output):
@@ -52,11 +51,9 @@ class RestockPredictor(nn.Module):
     def forward(self, x):
         """Predict the usage that follows a batch of input windows.
 
-        Args:
-            x: Input tensor of shape ``(batch, lookahead, n_features)``.
-
-        Returns:
-            Predictions of shape ``(batch, n_output)``.
+        :param x: Input tensor of shape ``(batch, lookahead, n_features)``.
+        :returns: Predictions of shape ``(batch, n_output)``.
+        :rtype: torch.Tensor
         """
         out, _ = self.rnn(x)
         out = self.fc(out[:, -1, :])
@@ -78,16 +75,16 @@ def train_fold(
     Progress is printed every ten steps, including the running loss and
     elapsed time.
 
-    Args:
-        model: Model to train.
-        data_loader: Batches of ``(inputs, labels)`` pairs.
-        optimizer: Optimizer updating the model parameters.
-        loss_fn: Loss function applied to predictions and labels.
-        scheduler: Learning-rate scheduler stepped after every batch.
-        training_device: Device string used to move the model and tensors.
-        current_fold: Fold number included in progress output. Omit
-            outside cross-validation.
-        n_epochs: Number of epochs to train.
+    :param model: Model to train.
+    :param data_loader: Batches of ``(inputs, labels)`` pairs.
+    :param optimizer: Optimizer updating the model parameters.
+    :param loss_fn: Loss function applied to predictions and labels.
+    :param scheduler: Learning-rate scheduler stepped after every batch.
+    :param training_device: Device string used to move the model and
+        tensors.
+    :param current_fold: Fold number included in progress output. Omit
+        outside cross-validation.
+    :param n_epochs: Number of epochs to train.
     """
     model.train()
     for epoch in range(n_epochs):
@@ -124,15 +121,14 @@ def evaluate_fold(
         ) -> tuple[float, float]:
     """Evaluate the model on a data loader using mean absolute error.
 
-    Args:
-        model: Model to evaluate.
-        data_loader: Batches of ``(inputs, labels)`` pairs.
-        training_device: Device string used to move the model and tensors.
-
-    Returns:
-        A ``(total_loss, average_loss)`` pair, where the total loss is
-        summed over all samples and the average loss is the loss per
+    :param model: Model to evaluate.
+    :param data_loader: Batches of ``(inputs, labels)`` pairs.
+    :param training_device: Device string used to move the model and
+        tensors.
+    :returns: A ``(total_loss, average_loss)`` pair, where the total loss
+        is summed over all samples and the average loss is the loss per
         sample.
+    :rtype: tuple[float, float]
     """
     total_loss = 0.0
     loss_fn = nn.L1Loss()
@@ -163,16 +159,15 @@ def train_model_cross_validation(
     between training and test data. Features are scaled per fold, and the
     final total and average losses are printed.
 
-    Args:
-        df: Feature dataframe whose target column is
-            ``total_quantity``.
-        hidden_size: Hidden size of the LSTM.
-        layers: Number of stacked LSTM layers.
-        base_lr: Initial learning rate for AdamW.
-        T_max: Number of epochs in one cosine annealing cycle.
-        min_lr: Minimum learning rate reached by the scheduler.
-        last_epoch: Index of the last epoch known to the scheduler.
-        weight_decay: L2 regularization strength for AdamW.
+    :param df: Feature dataframe whose target column is
+        ``total_quantity``.
+    :param hidden_size: Hidden size of the LSTM.
+    :param layers: Number of stacked LSTM layers.
+    :param base_lr: Initial learning rate for AdamW.
+    :param T_max: Number of epochs in one cosine annealing cycle.
+    :param min_lr: Minimum learning rate reached by the scheduler.
+    :param last_epoch: Index of the last epoch known to the scheduler.
+    :param weight_decay: L2 regularization strength for AdamW.
     """
     folds = 5
     batch_size = 32
@@ -251,17 +246,16 @@ def train_model_final(
     The trained model is written to
     ``<model_folder>/restock_predictor.onnx``.
 
-    Args:
-        model_folder: Directory that receives the exported model.
-        df: Feature dataframe whose target column is
-            ``total_quantity``.
-        hidden_size: Hidden size of the LSTM.
-        layers: Number of stacked LSTM layers.
-        base_lr: Initial learning rate for AdamW.
-        T_max: Number of epochs in one cosine annealing cycle.
-        min_lr: Minimum learning rate reached by the scheduler.
-        last_epoch: Index of the last epoch known to the scheduler.
-        weight_decay: L2 regularization strength for AdamW.
+    :param model_folder: Directory that receives the exported model.
+    :param df: Feature dataframe whose target column is
+        ``total_quantity``.
+    :param hidden_size: Hidden size of the LSTM.
+    :param layers: Number of stacked LSTM layers.
+    :param base_lr: Initial learning rate for AdamW.
+    :param T_max: Number of epochs in one cosine annealing cycle.
+    :param min_lr: Minimum learning rate reached by the scheduler.
+    :param last_epoch: Index of the last epoch known to the scheduler.
+    :param weight_decay: L2 regularization strength for AdamW.
     """
     scale_cols = ["total_quantity"]
     loss_fn = nn.MSELoss()
@@ -307,11 +301,10 @@ def upload_model(
     Creates the model repository if it does not exist, using the name
     ``<username>/csce-331-team-12-project-3-restock-predictor``.
 
-    Args:
-        username: Hugging Face account or organization owning the
-            repository.
-        access_token: Hugging Face access token with write access.
-        model_folder: Local directory whose contents are uploaded.
+    :param username: Hugging Face account or organization owning the
+        repository.
+    :param access_token: Hugging Face access token with write access.
+    :param model_folder: Local directory whose contents are uploaded.
     """
     login(token=access_token)
     api = HfApi()

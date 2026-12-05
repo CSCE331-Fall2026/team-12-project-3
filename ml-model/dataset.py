@@ -14,12 +14,10 @@ from torch.utils.data import Dataset
 def date_sin(period: int) -> FunctionTransformer:
     """Encode date values as the sine of their position in a cycle.
 
-    Args:
-        period: Length of one full cycle in days, such as 12 for months
-            or 365 for days of the year.
-
-    Returns:
-        A transformer applying the sine encoding to its input.
+    :param period: Length of one full cycle in days, such as 12 for months
+        or 365 for days of the year.
+    :returns: A transformer applying the sine encoding to its input.
+    :rtype: FunctionTransformer
     """
     return FunctionTransformer(lambda x: np.sin(2 * np.pi * x / period))
 
@@ -27,12 +25,10 @@ def date_sin(period: int) -> FunctionTransformer:
 def date_cos(period: int) -> FunctionTransformer:
     """Encode date values as the cosine of their position in a cycle.
 
-    Args:
-        period: Length of one full cycle in days, such as 12 for months
-            or 365 for days of the year.
-
-    Returns:
-        A transformer applying the cosine encoding to its input.
+    :param period: Length of one full cycle in days, such as 12 for months
+        or 365 for days of the year.
+    :returns: A transformer applying the cosine encoding to its input.
+    :rtype: FunctionTransformer
     """
     return FunctionTransformer(lambda x: np.cos(2 * np.pi * x / period))
 
@@ -43,15 +39,13 @@ def dataframe_splits(df: pd.DataFrame, prefix: str = "ingredient") -> list[int]:
     Rows are assumed to be grouped by ingredient and sorted by day within
     each group.
 
-    Args:
-        df: Dataframe containing one ingredient indicator column per
-            ingredient.
-        prefix: Column-name prefix used by the ingredient indicator
-            columns.
-
-    Returns:
-        Row indices at which the indicator values change, that is, the
-        first row of every ingredient block after the first one.
+    :param df: Dataframe containing one ingredient indicator column per
+        ingredient.
+    :param prefix: Column-name prefix used by the ingredient indicator
+        columns.
+    :returns: Row indices at which the indicator values change, that is,
+        the first row of every ingredient block after the first one.
+    :rtype: list[int]
     """
     np_arr = df.filter(like=prefix).to_numpy(dtype=np.float32)
     changed = np.any(np_arr[1:] != np_arr[:-1], axis=1)
@@ -62,12 +56,10 @@ def dataframe_splits(df: pd.DataFrame, prefix: str = "ingredient") -> list[int]:
 def assign_month(days: np.array) -> int:
     """Map day-of-year values to calendar month numbers.
 
-    Args:
-        days: Array of day-of-year values in the range 1 to 365.
-
-    Returns:
-        Array of month numbers from 1 to 12, with 0 for values outside
-        the supported range.
+    :param days: Array of day-of-year values in the range 1 to 365.
+    :returns: Array of month numbers from 1 to 12, with 0 for values
+        outside the supported range.
+    :rtype: numpy.ndarray
     """
     conditions = [
         (days >= 1) & (days <= 31),
@@ -89,15 +81,13 @@ def assign_month(days: np.array) -> int:
 def fill_frame(df: pd.DataFrame, lookahead: int = 7) -> pd.DataFrame:
     """Add zero-usage rows for every day an ingredient was not ordered.
 
-    Args:
-        df: Usage records for a single ingredient, sorted by
-            ``absolute_day`` starting at day 1.
-        lookahead: Window length used by the model. Currently unused;
-            accepted for symmetry with ``WindowedDataset``.
-
-    Returns:
-        The original rows plus the inserted rows, sorted by
+    :param df: Usage records for a single ingredient, sorted by
+        ``absolute_day`` starting at day 1.
+    :param lookahead: Window length used by the model. Currently unused;
+        accepted for symmetry with ``WindowedDataset``.
+    :returns: The original rows plus the inserted rows, sorted by
         ``absolute_day`` and re-indexed from zero.
+    :rtype: pandas.DataFrame
     """
     num_years = int(df["absolute_day"].max().item()) // 365 + 1
     ingredient_name = df['name'].iloc[0]
@@ -123,19 +113,16 @@ class WindowedDataset(Dataset):
     ingredients; a window that would run past the end of an ingredient
     block is padded with rows from the start of the same block.
 
-    Args:
-        df: Feature dataframe whose target column is
-            ``total_quantity``.
-        splits: Ascending row indices of the first row of each ingredient
-            block. Defaults to one block covering the whole frame.
-        lookahead: Number of days in each window.
-
-    Attributes:
-        X: Feature rows as a float32 tensor of shape
-            ``(n_rows, n_features)``.
-        Y: Target values as a float32 tensor of shape ``(n_rows,)``.
-        splits: Ingredient block boundaries.
-        lookahead: Window length in days.
+    :param df: Feature dataframe whose target column is
+        ``total_quantity``.
+    :param splits: Ascending row indices of the first row of each
+        ingredient block. Defaults to one block covering the whole frame.
+    :param lookahead: Number of days in each window.
+    :ivar X: Feature rows as a float32 tensor of shape
+        ``(n_rows, n_features)``.
+    :ivar Y: Target values as a float32 tensor of shape ``(n_rows,)``.
+    :ivar splits: Ingredient block boundaries.
+    :ivar lookahead: Window length in days.
     """
 
     def __init__(self, df: pd.DataFrame, splits: list[int], lookahead: int = 7):
@@ -156,12 +143,10 @@ class WindowedDataset(Dataset):
     def __getitem__(self, i):
         """Return the window starting at row ``i`` and its target.
 
-        Args:
-            i: Index of the first row of the window.
-
-        Returns:
-            A ``(window, target)`` pair, where the window has shape
+        :param i: Index of the first row of the window.
+        :returns: A ``(window, target)`` pair, where the window has shape
             ``(lookahead, n_features)`` and the target is a scalar.
+        :rtype: tuple[torch.Tensor, torch.Tensor]
         """
         split_index = bisect.bisect_right(self.splits, i)
         end = self.splits[split_index] if split_index < len(self.splits) else len(self.X)
@@ -184,12 +169,10 @@ def prepare_dataframe() -> pd.DataFrame:
     features are encoded cyclically, and ingredient names are one-hot
     encoded.
 
-    Returns:
-        Dataframe with one row per ingredient per day, the
+    :returns: Dataframe with one row per ingredient per day, the
         ``total_quantity`` target, and ``ingredient_*`` indicator columns.
-
-    Raises:
-        SystemExit: If the database connection cannot be established.
+    :rtype: pandas.DataFrame
+    :raises SystemExit: If the database connection cannot be established.
     """
     url = URL.create(
         "postgresql+psycopg",
