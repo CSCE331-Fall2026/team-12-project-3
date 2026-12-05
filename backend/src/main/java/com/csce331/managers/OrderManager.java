@@ -10,7 +10,6 @@ import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,10 +59,7 @@ public class OrderManager extends DatabaseConnector {
         MenuItemSize size = MenuItemSize.fromString(menuItemResultSet.getString("item_size"));
         double price = menuItemResultSet.getDouble("price");
 
-        byte[] imageBytes = menuItemResultSet.getBytes("image");
-        String imageURL = (imageBytes != null && imageBytes.length > 0)
-                ? "data:image/png;base64," + Base64.getEncoder().encodeToString(imageBytes)
-                : null;
+        String imageURL = menuItemResultSet.getString("image_url");
 
         return new MenuItem(id, name, category, size, price, imageURL, true);
     }
@@ -80,11 +76,11 @@ public class OrderManager extends DatabaseConnector {
         List<MenuItem> popularItems = new ArrayList<>();
 
         String query =
-                "SELECT m.id, m.name, m.item_category, m.item_size, m.price, m.image "
+                "SELECT m.id, m.name, m.item_category, m.item_size, m.price, m.image_url "
                 + "FROM menu_items m "
                 + "JOIN order_menu om ON om.menu_item_id = m.id "
                 + "WHERE m.is_active = TRUE "
-                + "GROUP BY m.id, m.name, m.item_category, m.item_size, m.price, m.image "
+                + "GROUP BY m.id, m.name, m.item_category, m.item_size, m.price, m.image_url "
                 + "ORDER BY SUM(om.quantity) DESC, m.name, m.item_size "
                 + "LIMIT 10";
 
@@ -112,7 +108,7 @@ public class OrderManager extends DatabaseConnector {
         List<MenuItem> categoryItems = new ArrayList<>();
 
         String query =
-                "SELECT id, name, item_category, item_size, price, image FROM menu_items "
+                "SELECT id, name, item_category, item_size, price, image_url FROM menu_items "
                 + "WHERE item_category = ?::menu_category AND is_active = TRUE";
 
         try (PreparedStatement itemStatement = this.getConnection().prepareStatement(query)) {
