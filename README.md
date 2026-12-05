@@ -59,7 +59,8 @@ Novel Feature: The novel feature will utilize Python and PyTorch to build and
 train the recurrent neural network. The database will be ingested using Pandas
 and the project will be managed and built using uv.
 
-## Agile Project Board Link:
+## Relevant Links
 
 Board link: https://github.com/orgs/CSCE331-Fall2026/projects/18.
 Burnup Chart: https://github.com/orgs/CSCE331-Fall2026/projects/18/insights/2
+Documentation: https://csce331-fall2026.github.io/team-12-project-3/index.html
