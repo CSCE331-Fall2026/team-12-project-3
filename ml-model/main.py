@@ -17,11 +17,10 @@ def main(hp_file: str, train_mode: str, model_folder: str):
     data, exported to ``model_folder``, and uploaded to the Hugging Face
     Hub using the ``HF_USERNAME`` and ``HF_TOKEN`` environment variables.
 
-    Args:
-        hp_file: Path to the JSON file holding the hyperparameters.
-        train_mode: Either ``"hyperparameter_tuning"`` or
-            ``"final_training"``.
-        model_folder: Directory that receives the exported model.
+    :param hp_file: Path to the JSON file holding the hyperparameters.
+    :param train_mode: Either ``"hyperparameter_tuning"`` or
+        ``"final_training"``.
+    :param model_folder: Directory that receives the exported model.
     """
     load_dotenv()
     df = prepare_dataframe()
