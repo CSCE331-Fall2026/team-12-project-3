@@ -8,6 +8,21 @@ type RoleSelectionScreenProps = {
   onChooseRole: (role: UserRole) => void
 }
 
+/**
+ * One-time screen where a new user chooses how they will use the application.
+ *
+ * The choice is saved to the user's account and opens the matching customer or manager experience.
+ * Choice buttons are disabled while the role is being saved, and saving errors are announced.
+ *
+ * @component
+ * @category Screens
+ * @param {Object} props - Component props.
+ * @param {GoogleProfile | null} props.profile - Signed-in user whose role is being chosen.
+ * @param {boolean} props.loading - Whether the role is being saved.
+ * @param {string} props.error - Error message to announce; empty when there is no error.
+ * @param {Function} props.onChooseRole - Called when the user selects a role.
+ * @returns {JSX.Element} The role selection screen.
+ */
 export default function RoleSelectionScreen({
   profile,
   loading,

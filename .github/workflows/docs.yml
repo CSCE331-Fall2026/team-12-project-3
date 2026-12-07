@@ -46,16 +46,34 @@ jobs:
       - name: Build ml-model Sphinx documentation
         run: sphinx-build -b html ml-model/docs ml-model/docs/_build/html
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend JSDoc
+        working-directory: frontend
+        run: npm run docs
+
       - name: Assemble site
         run: |
           mkdir -p _site
           cp -R backend/target/reports/apidocs _site/backend
           cp -R ml-model/docs/_build/html _site/ml-model
+          cp -R frontend/docs _site/frontend
           cp docs/index.html _site/index.html
           touch _site/.nojekyll
 
       - name: Add links back to the documentation home page
-        run: python docs/add_javadoc_home_link.py _site/backend _site
+        run: |
+          python docs/add_docs_home_link.py _site/backend _site
+          python docs/add_docs_home_link.py _site/frontend _site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -10,10 +10,31 @@ type MenuItemCardProps = {
 
 const sizeOrder = ['SMALL', 'MEDIUM', 'LARGE']
 
+/**
+ * Orders size variants from small to large.
+ *
+ * @private
+ * @param {string} size - Size value from a menu item.
+ * @returns {number} Sort rank; unrecognized sizes sort before small.
+ */
 function variantRank(size: string) {
   return sizeOrder.indexOf(size.toUpperCase())
 }
 
+/**
+ * Card showing one menu item with its size variants, prices, and quantity controls.
+ *
+ * The customer can adjust each size independently. Unavailable items cannot be incremented, and the
+ * card totals the quantity and price of the selected variants.
+ *
+ * @component
+ * @category Customer components
+ * @param {Object} props - Component props.
+ * @param {MenuItem[]} props.items - Size variants of the item to display.
+ * @param {Record<number, number>} props.quantities - Selected quantity per menu item ID.
+ * @param {Function} props.onChange - Called when a variant's quantity changes.
+ * @returns {JSX.Element | null} The menu item card, or `null` when no variants are provided.
+ */
 export default function MenuItemCard({ items, quantities, onChange }: MenuItemCardProps) {
   const language = useLanguage()
   const variants = [...items].sort((a, b) => variantRank(a.size) - variantRank(b.size))

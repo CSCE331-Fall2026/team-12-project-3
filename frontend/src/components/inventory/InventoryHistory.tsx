@@ -5,6 +5,13 @@ import type { InventoryCategory, InventoryItem } from '../../types'
 
 type DateRange = { start: string; end: string }
 
+/**
+ * Formats a date as the `YYYY-MM-DD` value used by date inputs and API calls.
+ *
+ * @private
+ * @param {Date} date - Date to format in the user's local time zone.
+ * @returns {string} The date input value.
+ */
 function toDateInputValue(date: Date) {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -12,6 +19,12 @@ function toDateInputValue(date: Date) {
   return `${year}-${month}-${day}`
 }
 
+/**
+ * Returns the date range shown when the history view first opens.
+ *
+ * @private
+ * @returns {DateRange} The last thirty days, including today.
+ */
 function defaultDateRange(): DateRange {
   const end = new Date()
   const start = new Date(end)
@@ -19,6 +32,13 @@ function defaultDateRange(): DateRange {
   return { start: toDateInputValue(start), end: toDateInputValue(end) }
 }
 
+/**
+ * Formats a date for a compact chart axis label.
+ *
+ * @private
+ * @param {string} value - Date in `YYYY-MM-DD` format.
+ * @returns {string} The month and day.
+ */
 function shortDate(value: string) {
   return new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
     month: 'short',
@@ -26,6 +46,13 @@ function shortDate(value: string) {
   })
 }
 
+/**
+ * Formats a date for screen readers and detailed displays.
+ *
+ * @private
+ * @param {string} value - Date in `YYYY-MM-DD` format.
+ * @returns {string} The full date with year, month name, and day.
+ */
 function accessibleDate(value: string) {
   return new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -34,6 +61,14 @@ function accessibleDate(value: string) {
   })
 }
 
+/**
+ * Returns the short label for an inventory unit.
+ *
+ * @private
+ * @param {string | undefined} unit - Unit reported by the backend, if any.
+ * @param {InventoryCategory} category - Storage category that holds the item.
+ * @returns {string} A short unit label such as `kg`, `L`, or `ea`.
+ */
 function displayUnit(unit: string | undefined, category: InventoryCategory) {
   if (category === 'UTENSILS') return 'ea'
   switch (unit?.toUpperCase()) {
@@ -48,6 +83,18 @@ function displayUnit(unit: string | undefined, category: InventoryCategory) {
   }
 }
 
+/**
+ * Renders a stock-count trend chart for one item with an exact-value data table.
+ *
+ * @private
+ * @component
+ * @param {Object} props - Component props.
+ * @param {InventorySnapshot[]} props.snapshots - Recorded stock counts in ascending date order.
+ * @param {string} props.item - Item name shown in the chart labels.
+ * @param {string} props.unit - Display unit for the chart axis and tooltips.
+ * @param {DateRange} props.range - Date range the chart covers, in `YYYY-MM-DD` format.
+ * @returns {JSX.Element} The inventory history chart and its data table.
+ */
 function InventoryHistoryChart({
   snapshots,
   item,
@@ -150,6 +197,19 @@ function InventoryHistoryChart({
   )
 }
 
+/**
+ * Inventory history view for one item in the selected storage category.
+ *
+ * Loads recorded stock counts for the first item by default and reloads when the manager selects a
+ * different item or date range. Reports loading, empty, and error states beside the controls.
+ *
+ * @component
+ * @category Inventory components
+ * @param {Object} props - Component props.
+ * @param {InventoryItem[]} props.items - Items available in the selected category.
+ * @param {InventoryCategory} props.category - Storage category currently displayed.
+ * @returns {JSX.Element} The inventory history section.
+ */
 export default function InventoryHistory({
   items,
   category,
@@ -187,6 +247,11 @@ export default function InventoryHistory({
     return () => { active = false }
   }, [category, item, loadedRange, selectedItem])
 
+  /**
+   * Validates the chosen date range and reloads history for it.
+   *
+   * @param {FormEvent<HTMLFormElement>} event - Submit event from the history form.
+   */
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (dates.start > dates.end) {

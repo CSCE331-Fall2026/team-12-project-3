@@ -48,6 +48,7 @@ Run these from `frontend/`:
 |---|---|
 | `npm run dev` | Start the Vite development server with hot reload |
 | `npm run build` | Type-check and create a production build in `dist/` |
+| `npm run docs` | Generate the JSDoc API reference in `docs/` with better-docs |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run ESLint on the frontend source |
 

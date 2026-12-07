@@ -19,6 +19,13 @@ type ItemGridProps = {
   onChange: (item: MenuItem, quantity: number) => void
 }
 
+/**
+ * Groups size variants of the same menu item together.
+ *
+ * @private
+ * @param {MenuItem[]} items - Menu items to group.
+ * @returns {MenuItem[][]} One entry per item name and category, each containing that item's variants.
+ */
 function groupMenuItems(items: MenuItem[]) {
   const groups = new Map<string, MenuItem[]>()
   items.forEach((item) => {
@@ -28,6 +35,17 @@ function groupMenuItems(items: MenuItem[]) {
   return [...groups.values()]
 }
 
+/**
+ * Displays a grid of menu item cards, or an empty message when the section has no items.
+ *
+ * @private
+ * @component
+ * @param {ItemGridProps} props - Component props.
+ * @param {MenuItem[][]} props.groups - Menu items grouped by name, each with its size variants.
+ * @param {Record<number, number>} props.quantities - Selected quantity per menu item ID.
+ * @param {Function} props.onChange - Called when a variant's quantity changes.
+ * @returns {JSX.Element} The item grid or empty message.
+ */
 function ItemGrid({ groups, quantities, onChange }: ItemGridProps) {
   const language = useLanguage()
   if (!groups.length) {
@@ -48,6 +66,20 @@ function ItemGrid({ groups, quantities, onChange }: ItemGridProps) {
   )
 }
 
+/**
+ * Customer ordering experience.
+ *
+ * Loads the full menu, lets the customer browse categories and choose quantities by size, then moves
+ * through checkout to an order confirmation. Menu categories load independently, so one failing
+ * category does not hide the rest of the menu. The screen reports loading, empty, error, and success
+ * states in context and keeps the cart available when order submission fails.
+ *
+ * @component
+ * @category Screens
+ * @param {Object} props - Component props.
+ * @param {GoogleProfile | null} props.profile - Signed-in customer, used for the screen-reader session notice.
+ * @returns {JSX.Element} The menu, checkout, or confirmation step of customer ordering.
+ */
 export default function CustomerScreen({ profile }: CustomerScreenProps) {
   const language = useLanguage()
   const [step, setStep] = useState<'menu' | 'checkout' | 'complete'>('menu')
@@ -134,6 +166,12 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
 
   const subtotal = lines.reduce((total, line) => total + line.item.price * line.quantity, 0)
 
+  /**
+   * Updates the cart quantity for one menu item variant and announces the change to assistive technology.
+   *
+   * @param {MenuItem} item - Menu item variant whose quantity changed.
+   * @param {number} quantity - New quantity; zero or less removes the item from the cart.
+   */
   const handleQuantityChange = (item: MenuItem, quantity: number) => {
     const size = translateMenuItemSize(item.size, language)
     const name = translateMenuItemName(item.name, language)
@@ -149,6 +187,11 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
     })
   }
 
+  /**
+   * Selects a menu category and, on narrow screens, scrolls its section into view.
+   *
+   * @param {MenuCategory} category - Category chosen in the category tabs.
+   */
   const handleCategorySelect = (category: MenuCategory) => {
     setActiveCategory(category)
     if (window.matchMedia('(max-width: 760px)').matches) {
@@ -160,11 +203,24 @@ export default function CustomerScreen({ profile }: CustomerScreenProps) {
     }
   }
 
+  /**
+   * Opens the checkout step and clears any previous order error.
+   */
   const handleCheckout = () => {
     setOrderError('')
     setStep('checkout')
   }
 
+  /**
+   * Submits the current cart with the chosen tip and payment method.
+   *
+   * On success, shows the confirmation step and clears the cart. On failure, reports the error in
+   * checkout and leaves the cart intact so the customer can retry.
+   *
+   * @param {number} tip - Tip amount in US dollars.
+   * @param {CustomerPaymentMethod} method - Payment method chosen by the customer.
+   * @returns {Promise<void>} Resolves when submission has finished, successfully or not.
+   */
   const handlePlaceOrder = async (tip: number, method: CustomerPaymentMethod) => {
     setSubmitting(true)
     setOrderError('')

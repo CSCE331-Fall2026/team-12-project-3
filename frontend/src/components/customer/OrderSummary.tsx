@@ -10,10 +10,33 @@ type OrderSummaryProps = {
   mobile?: boolean
 }
 
+/**
+ * Formats an amount as US dollars with two decimal places.
+ *
+ * @private
+ * @param {number} value - Amount in US dollars.
+ * @returns {string} The formatted amount, such as `$18.50`.
+ */
 function formatCurrency(value: number) {
   return `$${value.toFixed(2)}`
 }
 
+/**
+ * Customer order summary in a desktop sidebar or as a mobile bottom bar.
+ *
+ * Lists each cart line with its size, quantity, and price, shows the subtotal, and offers the next
+ * step in checkout. When the cart is empty, the review layout explains how to start an order, and
+ * checkout is unavailable. In mobile form it shows only the item count, subtotal, and a view-order button.
+ *
+ * @component
+ * @category Customer components
+ * @param {Object} props - Component props.
+ * @param {CartLine[]} props.lines - Items currently in the order.
+ * @param {number} props.subtotal - Item total in US dollars, before tip.
+ * @param {Function} props.onCheckout - Moves the customer to checkout.
+ * @param {boolean} [props.mobile] - Renders the compact mobile summary instead of the sidebar.
+ * @returns {JSX.Element} The order summary.
+ */
 export default function OrderSummary({
   lines,
   subtotal,

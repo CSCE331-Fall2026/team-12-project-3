@@ -8,6 +8,21 @@ type AppHeaderProps = {
   onLanguageChange: (language: Language) => void
 }
 
+/**
+ * Shared application header with the brand, freshness note, language picker, and sign-out control.
+ *
+ * The brand acts as a sign-out control so users can leave the current workflow from any screen.
+ *
+ * @component
+ * @category Shared components
+ * @param {Object} props - Component props.
+ * @param {boolean} props.signedIn - Whether a user is signed in; controls whether the sign-out button appears.
+ * @param {Function} props.onSignOut - Called when the user signs out.
+ * @param {boolean} props.showLanguage - Whether to show the language picker.
+ * @param {Language} props.language - Currently selected language.
+ * @param {Function} props.onLanguageChange - Called when the user chooses a language.
+ * @returns {JSX.Element} The application header.
+ */
 export default function AppHeader({ signedIn, onSignOut, showLanguage, language, onLanguageChange }: AppHeaderProps) {
   const currentLanguage = useLanguage()
   return (

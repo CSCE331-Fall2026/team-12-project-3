@@ -16,14 +16,48 @@ type CheckoutScreenProps = {
 
 const tipOptions = [0, 0.1, 0.15, 0.2]
 
+/**
+ * Formats an amount as US dollars with two decimal places.
+ *
+ * @private
+ * @param {number} value - Amount in US dollars.
+ * @returns {string} The formatted amount, such as `$18.50`.
+ */
 function formatCurrency(value: number) {
   return `$${value.toFixed(2)}`
 }
 
+/**
+ * Builds a class name that adds the `selected` state modifier when needed.
+ *
+ * @private
+ * @param {string} base - Base class name.
+ * @param {boolean} selected - Whether the element is selected.
+ * @returns {string} The base class with or without the `selected` modifier.
+ */
 function selectedClassName(base: string, selected: boolean) {
   return `${base}${selected ? ' selected' : ''}`
 }
 
+/**
+ * Review and payment step for a customer order.
+ *
+ * Shows the ordered items, lets the customer choose a tip and payment method, and displays the final
+ * total before placing the order. While submitting, the place-order button is disabled; submission
+ * errors are announced beside the action.
+ *
+ * @component
+ * @category Customer components
+ * @param {Object} props - Component props.
+ * @param {CartLine[]} props.lines - Items currently in the order.
+ * @param {number} props.subtotal - Item total in US dollars, before tip.
+ * @param {boolean} props.submitting - Whether the order is being submitted.
+ * @param {string} props.error - Order submission error to announce; empty when there is no error.
+ * @param {Function} props.onBack - Returns the customer to the menu.
+ * @param {Function} props.onPlaceOrder - Places the order with
+ *   the chosen tip amount and payment method.
+ * @returns {JSX.Element} The checkout screen.
+ */
 export default function CheckoutScreen({
   lines,
   subtotal,
@@ -46,6 +80,11 @@ export default function CheckoutScreen({
     headingRef.current?.focus()
   }, [])
 
+  /**
+   * Selects a preset tip percentage and clears any custom tip entry.
+   *
+   * @param {number} percent - Tip as a fraction of the subtotal, such as `0.15` for 15%.
+   */
   const handleTipSelect = (percent: number) => {
     setCustomSelected(false)
     setTipPercent(percent)

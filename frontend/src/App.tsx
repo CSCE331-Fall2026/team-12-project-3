@@ -10,6 +10,19 @@ import type { AppScreen } from './types'
 import { isLanguage, LanguageContext, translate, type Language } from './i18n'
 import './App.css'
 
+/**
+ * Application shell for the Panda Express kiosk.
+ *
+ * Owns the active screen, the selected language, and the signed-in session. The screen changes as
+ * the user signs in and chooses a role, and language changes are remembered across visits. Provides
+ * the language context and shared header to every screen.
+ *
+ * @component
+ * @category Screens
+ * @returns {JSX.Element} The application shell containing the active screen.
+ * @example
+ * createRoot(root).render(<App />)
+ */
 function App() {
   const [screen, setScreen] = useState<AppScreen>('signin')
   const [language, setLanguage] = useState<Language>(() => {
@@ -27,6 +40,11 @@ function App() {
     document.documentElement.lang = language
   }, [language])
 
+  /**
+   * Applies a new display language and remembers it for the next visit.
+   *
+   * @param {Language} next - Language chosen by the user.
+   */
   const changeLanguage = (next: Language) => {
     setLanguage(next)
     window.localStorage.setItem('order-language', next)

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Add a link back to the documentation landing page to generated Javadoc.
+"""Add a link back to the documentation landing page to generated docs.
 
-Javadoc writes pages at different depths (for example ``index.html`` and
-``com/csce331/App.html``), so a single relative link cannot work for every
-page. This script computes the correct relative path for each page and
-inserts a small banner at the top of the body.
+The generated Javadoc and better-docs sites place pages at different depths
+(for example ``index.html`` and ``com/csce331/App.html``), so a single relative
+link cannot work for every page. This script computes the correct relative
+path for each page and inserts a small banner at the top of the body.
 """
 
 import argparse
@@ -77,7 +77,7 @@ def main() -> None:
         parser.error(f"no index.html in {args.site_root}")
 
     modified = add_links(args.javadoc_dir, args.site_root)
-    print(f"Added documentation home links to {modified} Javadoc pages.")
+    print(f"Added documentation home links to {modified} generated pages.")
 
 
 if __name__ == "__main__":
