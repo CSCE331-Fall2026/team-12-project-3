@@ -183,17 +183,15 @@ function InventoryRow({
       </td>
       <td className="amount">{item.restockThreshold} {unit && <span>{unit}</span>}</td>
       <td><span className={`status ${status.className}`}>{status.label}</span></td>
-      <td className="forecast-cell">
-        {category === 'UTENSILS'
-          ? 'Not applicable'
-          : daysUntilRestock === undefined
+      {category !== 'UTENSILS' && <td className="forecast-cell">
+        {daysUntilRestock === undefined
             ? '—'
             : daysUntilRestock < 0
               ? 'No sales in last 7 days'
               : daysUntilRestock === 0
                 ? <span className="forecast-now">Restock now</span>
                 : <span>~{daysUntilRestock} {daysUntilRestock === 1 ? 'day' : 'days'}</span>}
-      </td>
+      </td>}
     </tr>
   )
 }
@@ -210,6 +208,8 @@ export default function InventoryTable({
   onSave,
   onCancel,
 }: InventoryTableProps) {
+  const showForecast = category !== 'UTENSILS'
+
   return (
     <div
       className="table-wrap"
@@ -222,7 +222,7 @@ export default function InventoryTable({
       )}
       <table>
         <caption className="sr-only">
-          Inventory quantities, restock thresholds, status, and forecast for {category.toLowerCase()}.
+          Inventory quantities, restock thresholds, status{showForecast ? ', and forecast' : ''} for {category.toLowerCase()}.
         </caption>
         <thead>
           <tr>
@@ -230,7 +230,7 @@ export default function InventoryTable({
             <th scope="col">Amount on hand</th>
             <th scope="col">Restock threshold</th>
             <th scope="col">Status</th>
-            <th scope="col">Restock forecast</th>
+            {showForecast && <th scope="col">Restock forecast</th>}
           </tr>
         </thead>
         <tbody>

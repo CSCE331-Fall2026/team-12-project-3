@@ -3,8 +3,22 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { fetchSalesReport, type SalesReportData } from '../api'
 
 type DateRange = { start: string; end: string }
-type DailySales = { date: string; revenue: number }
+type DailySales = { date: string; revenue: number; items: ItemSales[] }
 type ItemSales = { name: string; revenue: number }
+
+const messages = {
+  en: {
+    day: 'Day',
+    itemBreakdown: 'Sales by item',
+    totalSales: 'Total sales',
+    noItemsSold: 'No items sold on this day.',
+  },
+} as const
+
+function getMessages(locale: string) {
+  const language = locale.split('-')[0] as keyof typeof messages
+  return messages[language] ?? messages.en
+}
 
 function toDateInputValue(date: Date) {
   const year = date.getFullYear()
@@ -31,19 +45,19 @@ function datesInRange(range: DateRange): string[] {
   return dates
 }
 
-function currency(value: number) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value)
+function currency(value: number, locale: string) {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(value)
 }
 
-function shortDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
+function shortDate(value: string, locale: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
   })
 }
 
-function accessibleDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
+function accessibleDate(value: string, locale: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -62,7 +76,10 @@ function buildItemSales(report: SalesReportData): ItemSales[] {
     .sort((a, b) => b.revenue - a.revenue)
 }
 
-function SalesTrendChart({ dailySales }: { dailySales: DailySales[] }) {
+function SalesTrendChart({ dailySales, locale }: { dailySales: DailySales[]; locale: string }) {
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const copy = getMessages(locale)
+  const selectedDay = dailySales.find(({ date }) => date === selectedDate)
   const chart = { left: 62, right: 900, top: 24, bottom: 250 }
   const maxRevenue = Math.max(...dailySales.map(({ revenue }) => revenue), 0)
   const maxY = maxRevenue > 0 ? Math.ceil(maxRevenue / 4) * 4 : 4
@@ -94,7 +111,7 @@ function SalesTrendChart({ dailySales }: { dailySales: DailySales[] }) {
               <g key={step}>
                 <line className="sales-grid-line" x1={chart.left} y1={y} x2={chart.right} y2={y} />
                 <text className="sales-axis-label" x={chart.left - 10} y={y + 4} textAnchor="end">
-                  {currency(value)}
+                  {currency(value, locale)}
                 </text>
               </g>
             )
@@ -107,7 +124,24 @@ function SalesTrendChart({ dailySales }: { dailySales: DailySales[] }) {
             />
           )}
           {points.map(({ x, y }, index) => (
-            <circle className="sales-trend-point" key={dailySales[index].date} cx={x} cy={y} r="4" />
+            <circle
+              className={`sales-trend-point ${selectedDate === dailySales[index].date ? 'sales-trend-point-selected' : ''}`}
+              key={dailySales[index].date}
+              cx={x}
+              cy={y}
+              r="5"
+              tabIndex={0}
+              role="button"
+              aria-label={`${copy.day}: ${accessibleDate(dailySales[index].date, locale)}, ${dailySales[index].items.map(({ name, revenue }) => `${name}: ${currency(revenue, locale)}`).join(', ')}, ${copy.totalSales}: ${currency(dailySales[index].revenue, locale)}`}
+              onFocus={() => setSelectedDate(dailySales[index].date)}
+              onClick={() => setSelectedDate(dailySales[index].date)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  setSelectedDate(dailySales[index].date)
+                }
+              }}
+            />
           ))}
           {dateLabels.map(({ date, x }, index) => date && (
             <text
@@ -117,7 +151,7 @@ function SalesTrendChart({ dailySales }: { dailySales: DailySales[] }) {
               y={chart.bottom + 22}
               textAnchor={index === 0 ? 'start' : index === 2 ? 'end' : 'middle'}
             >
-              {shortDate(date)}
+              {shortDate(date, locale)}
             </text>
           ))}
           <text className="sales-axis-title" x={(chart.left + chart.right) / 2} y="300" textAnchor="middle">
@@ -125,18 +159,38 @@ function SalesTrendChart({ dailySales }: { dailySales: DailySales[] }) {
           </text>
         </svg>
       </div>
+      {selectedDay && (
+        <div className="sales-day-detail" role="status" aria-live="polite">
+          <div className="sales-day-detail-row">
+            <span>{copy.day}</span>
+            <strong>{accessibleDate(selectedDay.date, locale)}</strong>
+          </div>
+          <h4>{copy.itemBreakdown}</h4>
+          {selectedDay.items.length ? (
+            <ul className="sales-day-item-list">
+              {selectedDay.items.map(({ name, revenue }) => (
+                <li key={name}><span>{name}</span><strong>{currency(revenue, locale)}</strong></li>
+              ))}
+            </ul>
+          ) : <span>{copy.noItemsSold}</span>}
+          <div className="sales-day-detail-row sales-day-detail-total">
+            <span>{copy.totalSales}</span>
+            <strong>{currency(selectedDay.revenue, locale)}</strong>
+          </div>
+        </div>
+      )}
       <details className="chart-data">
         <summary>View daily sales data</summary>
         <table>
           <caption className="sr-only">
-            Daily revenue from {accessibleDate(dailySales[0].date)} to {accessibleDate(dailySales[dailySales.length - 1].date)}
+            Daily revenue from {accessibleDate(dailySales[0].date, locale)} to {accessibleDate(dailySales[dailySales.length - 1].date, locale)}
           </caption>
           <thead>
             <tr><th scope="col">Date</th><th scope="col">Revenue</th></tr>
           </thead>
           <tbody>
             {dailySales.map(({ date, revenue }) => (
-              <tr key={date}><th scope="row">{accessibleDate(date)}</th><td>{currency(revenue)}</td></tr>
+              <tr key={date}><th scope="row">{accessibleDate(date, locale)}</th><td>{currency(revenue, locale)}</td></tr>
             ))}
           </tbody>
         </table>
@@ -146,6 +200,7 @@ function SalesTrendChart({ dailySales }: { dailySales: DailySales[] }) {
 }
 
 export default function SalesReport() {
+  const locale = navigator.language || 'en-US'
   const [dates, setDates] = useState<DateRange>(defaultDateRange)
   const [loadedRange, setLoadedRange] = useState<DateRange>(defaultDateRange)
   const [report, setReport] = useState<SalesReportData>({})
@@ -182,6 +237,9 @@ export default function SalesReport() {
   const dailySales = datesInRange(loadedRange).map((date) => ({
     date,
     revenue: Object.values(report[date] ?? {}).reduce((total, value) => total + value, 0),
+    items: Object.entries(report[date] ?? {})
+      .map(([name, revenue]) => ({ name, revenue }))
+      .sort((a, b) => b.revenue - a.revenue),
   }))
   const itemSales = buildItemSales(report)
   const totalRevenue = dailySales.reduce((total, day) => total + day.revenue, 0)
@@ -222,14 +280,14 @@ export default function SalesReport() {
         <>
           <div className="sales-summary">
             <span className="sales-summary-label">Total revenue</span>
-            <strong>{currency(totalRevenue)}</strong>
-            <span className="muted">{shortDate(loadedRange.start)} – {shortDate(loadedRange.end)}</span>
+            <strong>{currency(totalRevenue, locale)}</strong>
+            <span className="muted">{shortDate(loadedRange.start, locale)} – {shortDate(loadedRange.end, locale)}</span>
           </div>
           <div className="sales-report-grid">
             <section className="sales-card" aria-labelledby="sales-trend-title">
               <h3 id="sales-trend-title">Daily sales trend</h3>
               {dailySales.length > 0
-                ? <SalesTrendChart dailySales={dailySales} />
+                ? <SalesTrendChart dailySales={dailySales} locale={locale} />
                 : <p className="muted">Select a valid date range to view sales.</p>}
             </section>
             <section className="sales-card" aria-labelledby="top-items-title">
@@ -237,7 +295,7 @@ export default function SalesReport() {
               {itemSales.length ? (
                 <ol className="sales-item-list">
                   {itemSales.slice(0, 10).map(({ name, revenue }) => (
-                    <li key={name}><span>{name}</span><strong>{currency(revenue)}</strong></li>
+                    <li key={name}><span>{name}</span><strong>{currency(revenue, locale)}</strong></li>
                   ))}
                 </ol>
               ) : (
