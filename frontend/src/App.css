@@ -131,7 +131,16 @@ tbody tr:last-child td { border-bottom: 0; }
 .sales-grid-line { stroke: #eee7df; stroke-width: 1; }
 .sales-axis-line { stroke: #bfb3a7; stroke-width: 1; }
 .sales-trend-line { fill: none; stroke: #c8102e; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
-.sales-trend-point { fill: #fff; stroke: #c8102e; stroke-width: 2; }
+.sales-trend-point { fill: #fff; stroke: #c8102e; stroke-width: 2; cursor: pointer; }
+.sales-trend-point:hover, .sales-trend-point:focus, .sales-trend-point-selected { fill: #c8102e; outline: none; }
+.sales-day-detail { display: grid; gap: 10px; margin-top: 8px; padding: 16px; border-left: 3px solid #c8102e; border-radius: 4px; background: #fff7ed; color: #51473f; font-size: 15px; }
+.sales-day-detail-row { display: flex; justify-content: space-between; gap: 16px; }
+.sales-day-detail-row > span, .sales-day-detail h4 { color: #62584f; font-size: 14px; font-weight: 650; }
+.sales-day-detail h4 { margin: 2px 0 -4px; }
+.sales-day-detail-total { margin-top: 3px; padding-top: 10px; border-top: 1px solid #e8d9c9; font-size: 17px; }
+.sales-day-item-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.sales-day-item-list li { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.sales-day-item-list strong { color: #2a2420; font-variant-numeric: tabular-nums; }
 .sales-item-list { margin: 0; padding-left: 25px; }
 .sales-item-list li { padding: 10px 0; border-bottom: 1px solid #eee7df; color: #51473f; font-size: 12px; }
 .sales-item-list li:last-child { border-bottom: 0; }
