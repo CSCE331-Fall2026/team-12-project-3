@@ -198,3 +198,9 @@ Create a ReadMe file that explains how the general design flow of the frontend
 **Prompt:** Now make the Sphinx docs and Javadocs link back to the main page.
 
 **Output:** The result of commit ID `7a440aa`.
+
+## 32. Add Frontend Documentation to CI
+
+**Prompt:** Use JSDoc and BetterDocs to document all of the frontend functions. Document them so an API consumer would have everything they need to know to understand teh functions, classes, and components, but do not reveal implementation details. Then add the frontend JSDocs as another, third page to the GitHub pages main page. Make sure that there's a link to navigate back to the GitHub pages main page.
+
+**Output:** The result of commit ID `321e880`.
