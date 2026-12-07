@@ -80,7 +80,7 @@ src/
 
 The frontend sends API requests through `src/api/client.ts`. In development, Vite proxies `/api` to `BACKEND_URL` and removes the `/api` prefix before forwarding. In production, the frontend sends requests directly to `BACKEND_URL`.
 
-If the backend is hosted on a different origin in production, configure it to allow requests from the deployed frontend origin. The frontend expects the backend routes and response data used by the API modules in `src/api/`.
+The backend allows CORS requests from any origin, so it can be called from the deployed frontend or any other host. The frontend expects the backend routes and response data used by the API modules in `src/api/`.
 
 ## Code style
 
@@ -91,5 +91,5 @@ Follow the [frontend style guide](STYLE_GUIDE.md) when changing or adding screen
 - **Google button is missing:** set `VITE_GOOGLE_CLIENT_ID` to a valid Google Identity Services web client ID, check that the current origin is allowed for that client, then restart Vite.
 - **API says to set `BACKEND_URL`:** create or update `.env.local` with the backend's base URL and restart Vite.
 - **API requests fail locally:** confirm the backend is running and that `BACKEND_URL` uses the correct scheme, host, and port. Check the backend logs and browser developer console for details.
-- **Production API requests fail:** confirm the deployed build was created with the correct public `BACKEND_URL`, and that the backend permits requests from the frontend's origin.
+- **Production API requests fail:** confirm the deployed build was created with the correct public `BACKEND_URL` and that the backend is reachable from the browser.
 - **Changes to environment values have no effect:** restart the development server; Vite reads environment files when it starts.

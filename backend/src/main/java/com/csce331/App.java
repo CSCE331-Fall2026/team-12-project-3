@@ -62,10 +62,7 @@ public class App {
     public static void main(String[] args) {
         Javalin app = Javalin.create(config -> {
             config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> {
-                rule.allowHost(
-                    "http://localhost:5173", // Vite dev server
-                    "https://team-12-project-3-one.vercel.app" // Vercel deployment
-                );
+                rule.anyHost(); // Accept requests from any origin
             }));
 
             config.registerPlugin(new OpenApiPlugin(openapi -> {

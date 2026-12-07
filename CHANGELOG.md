@@ -23,8 +23,7 @@ Highlights for Team 12 Project 3 (Panda Express ordering and manager portal).
 ## Sprint 2
 
 - Containerized the backend with a Dockerfile and deployed it on Render using
-  environment-based configuration; restricted CORS to the public Vercel
-  frontend.
+  environment-based configuration; CORS accepts requests from all origins.
 - Built predictive restocking: per-item days-until-restock estimates for
   ingredients and utensils, filterable by location, with supporting API
   endpoints and OpenAPI documentation. Reworked SQL access to use prepared
