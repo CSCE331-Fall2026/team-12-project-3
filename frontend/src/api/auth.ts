@@ -1,6 +1,14 @@
 import type { GoogleProfile, UserRole } from '../types'
 import { apiFetch } from './client'
 
+/**
+ * Reads the signed-in user's identity from a Google sign-in credential.
+ *
+ * @category Authentication API
+ * @param {string} credential - Google Identity Services credential returned after sign-in.
+ * @returns {GoogleProfile} The user's email address and stable Google account ID.
+ * @throws {Error} When the credential is malformed or does not include an email and account ID.
+ */
 export function profileFromCredential(credential: string): GoogleProfile {
   const payload = credential.split('.')[1]
   if (!payload) {
@@ -17,6 +25,14 @@ export function profileFromCredential(credential: string): GoogleProfile {
   return { email: decoded.email, googleId: decoded.sub }
 }
 
+/**
+ * Interprets a role lookup response.
+ *
+ * @private
+ * @param {Response} response - Successful response from the role lookup request.
+ * @returns {Promise<UserRole>} The account's role.
+ * @throws {Error} When the response does not describe a supported role.
+ */
 async function readRole(response: Response): Promise<UserRole> {
   const value = await response.json() as string | { role?: string; displayName?: string }
   const role = typeof value === 'string' ? value : value.role ?? value.displayName
@@ -29,6 +45,14 @@ async function readRole(response: Response): Promise<UserRole> {
   return normalizedRole
 }
 
+/**
+ * Looks up the role saved for an account email address.
+ *
+ * @category Authentication API
+ * @param {string} email - Email address associated with the account.
+ * @returns {Promise<UserRole | null>} The saved role, or `null` when no account exists for the email.
+ * @throws {Error} When the lookup request fails, including HTTP status details for diagnostics.
+ */
 export async function lookupRole(email: string): Promise<UserRole | null> {
   const response = await apiFetch('/auth/role/email', {
     method: 'POST',
@@ -46,6 +70,17 @@ export async function lookupRole(email: string): Promise<UserRole | null> {
   throw new Error(message)
 }
 
+/**
+ * Creates an account for a signed-in Google user with the chosen role.
+ *
+ * Call this once for users who do not yet have an account; role changes for existing users are not supported here.
+ *
+ * @category Authentication API
+ * @param {GoogleProfile} profile - Identity returned by Google sign-in.
+ * @param {UserRole} role - Role the user chose: `CUSTOMER` or `MANAGER`.
+ * @returns {Promise<void>} Resolves when the account has been saved.
+ * @throws {Error} When the account could not be saved; the message is suitable for display to the user.
+ */
 export async function createUser(profile: GoogleProfile, role: UserRole) {
   const response = await apiFetch('/auth/newuser', {
     method: 'POST',

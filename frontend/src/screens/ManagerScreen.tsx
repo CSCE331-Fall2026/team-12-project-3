@@ -10,11 +10,29 @@ import type { GoogleProfile, InventoryItem } from '../types'
 
 type ManagerScreenProps = { profile: GoogleProfile | null }
 
+/**
+ * Manager workspace for inventory and sales.
+ *
+ * Switches between the inventory view, where the manager browses storage categories, reviews stock and
+ * restock forecasts, restocks items inline, and views item history, and the sales report view.
+ * Reports loading, empty, and error states in context.
+ *
+ * @component
+ * @category Screens
+ * @param {Object} props - Component props.
+ * @param {GoogleProfile | null} props.profile - Signed-in manager; their email identifies the account.
+ * @returns {JSX.Element} The manager inventory or sales report view.
+ */
 export default function ManagerScreen({ profile }: ManagerScreenProps) {
   const [view, setView] = useState<'inventory' | 'sales'>('inventory')
   const inventory = useInventory()
   const categoryLabel = inventoryCategories.find((entry) => entry.id === inventory.category)?.label
 
+  /**
+   * Opens inline restocking for an item and clears previous form and status messages.
+   *
+   * @param {string} name - Name of the inventory item to restock.
+   */
   const handleEdit = (name: string) => {
     inventory.setEditingItem(name)
     inventory.setRestockQuantity('')
@@ -22,6 +40,9 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
     inventory.setStatusMessage('')
   }
 
+  /**
+   * Closes inline restocking without saving and clears the form and status messages.
+   */
   const handleCancel = () => {
     inventory.setEditingItem(null)
     inventory.setRestockQuantity('')
@@ -29,6 +50,11 @@ export default function ManagerScreen({ profile }: ManagerScreenProps) {
     inventory.setStatusMessage('')
   }
 
+  /**
+   * Saves the entered restock quantity for an item.
+   *
+   * @param {InventoryItem} item - Inventory item being restocked.
+   */
   const handleSave = (item: InventoryItem) => {
     void inventory.saveRestock(item)
   }

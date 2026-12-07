@@ -7,6 +7,20 @@ type SignInScreenProps = {
   error: string
 }
 
+/**
+ * Welcome screen where a customer or manager signs in with Google.
+ *
+ * Renders the Google sign-in button when a client ID is configured; otherwise it explains how to
+ * configure sign-in. Announces account-check progress and sign-in errors.
+ *
+ * @component
+ * @category Screens
+ * @param {Object} props - Component props.
+ * @param {string} [props.clientId] - Google OAuth client ID used to render the sign-in button.
+ * @param {boolean} props.loading - Whether the account is being checked after sign-in.
+ * @param {string} props.error - Error message to announce; empty when there is no error.
+ * @returns {JSX.Element} The sign-in screen.
+ */
 export default function SignInScreen({ clientId, loading, error }: SignInScreenProps) {
   const language = useLanguage()
   return (

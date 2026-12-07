@@ -223,6 +223,19 @@ const additionalTranslations: Partial<Record<Language, Partial<Record<Translatio
   },
 }
 
+/**
+ * Returns a user-interface string in the requested language.
+ *
+ * Translations fall back to English when a language or key has no translation, so the returned
+ * string is always displayable.
+ *
+ * @category Translation
+ * @param {Language} language - Language currently selected by the user.
+ * @param {TranslationKey} key - Identifier of the user-interface string to translate.
+ * @returns {string} The translated string, or the English text when no translation is available.
+ * @example
+ * const title = translate('es', 'menuTitle')
+ */
 export function translate(language: Language, key: TranslationKey) {
   if (language === 'en' || language === 'es') return translations[language][key]
   return additionalTranslations[language]?.[key] ?? translations.en[key]
@@ -297,19 +310,62 @@ const menuNames: Partial<Record<Language, Record<string, string>>> = {
   },
 }
 
+/**
+ * Returns a menu item's display name in the requested language.
+ *
+ * Names without a translation are returned unchanged, which keeps backend-provided items displayable.
+ * Matching ignores surrounding whitespace and letter case.
+ *
+ * @category Translation
+ * @param {string} name - Menu item name as provided by the backend.
+ * @param {Language} language - Language currently selected by the user.
+ * @returns {string} The translated item name, or the original name when no translation is available.
+ * @example
+ * const name = translateMenuItemName('Chow Mein', 'es')
+ */
 export function translateMenuItemName(name: string, language: Language) {
   return menuNames[language]?.[name.trim().toLocaleLowerCase('en-US')] ?? name
 }
 
+/**
+ * Returns a readable label for a menu item size in the requested language.
+ *
+ * Recognized sizes are small, medium, and large; any other size is title-cased and returned as-is.
+ *
+ * @category Translation
+ * @param {string} size - Size value from the menu item, such as `SMALL`.
+ * @param {Language} language - Language currently selected by the user.
+ * @returns {string} The localized or title-cased size label.
+ * @example
+ * const label = translateMenuItemSize('LARGE', 'fr')
+ */
 export function translateMenuItemSize(size: string, language: Language) {
   if (language === 'en') return size.charAt(0) + size.slice(1).toLowerCase()
   const key = size.toUpperCase() === 'SMALL' ? 'sizeSmall' : size.toUpperCase() === 'MEDIUM' ? 'sizeMedium' : size.toUpperCase() === 'LARGE' ? 'sizeLarge' : null
   return key ? translate(language, key) : size.charAt(0) + size.slice(1).toLowerCase()
 }
 
+/**
+ * React context holding the language selected by the user.
+ *
+ * The application provides this value; read it through {@link useLanguage} rather than consuming the
+ * context directly.
+ *
+ * @category Translation
+ */
 export const LanguageContext = createContext<Language>('en')
+
+/**
+ * Reads the language currently selected by the user from React context.
+ *
+ * @category Translation
+ * @returns {Language} The active language code.
+ * @example
+ * const language = useLanguage()
+ */
 export const useLanguage = () => useContext(LanguageContext)
 
+/** Languages offered in the application's language picker, with their native names. */
 export const supportedLanguages: { code: Language; name: string }[] = [
   { code: 'en', name: 'English' },
   { code: 'zh', name: '中文' },
@@ -323,6 +379,18 @@ export const supportedLanguages: { code: Language; name: string }[] = [
   { code: 'ur', name: 'اردو' },
 ]
 
+/**
+ * Checks whether a stored or user-provided value is a supported language code.
+ *
+ * Use this to validate the saved language preference before applying it.
+ *
+ * @category Translation
+ * @param {string | null} value - Value to check, such as a value restored from storage.
+ * @returns {boolean} `true` when the application supports the value as a language.
+ * @example
+ * const saved = window.localStorage.getItem('order-language')
+ * const language = isLanguage(saved) ? saved : 'en'
+ */
 export function isLanguage(value: string | null): value is Language {
   return supportedLanguages.some(({ code }) => code === value)
 }

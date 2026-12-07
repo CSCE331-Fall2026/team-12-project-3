@@ -9,6 +9,19 @@ type CategoryTabsProps = {
   onSelect: (category: MenuCategory) => void
 }
 
+/**
+ * Category navigation for the customer menu.
+ *
+ * Shows Popular, Entrees, Sides, Appetizers, and Drinks, translated into the selected language.
+ * The active category is announced through `aria-pressed`.
+ *
+ * @component
+ * @category Customer components
+ * @param {Object} props - Component props.
+ * @param {MenuCategory} props.category - Category currently displayed.
+ * @param {Function} props.onSelect - Called when the customer chooses a category.
+ * @returns {JSX.Element} The menu category tabs.
+ */
 export default function CategoryTabs({ category, onSelect }: CategoryTabsProps) {
   const language = useLanguage()
   return (

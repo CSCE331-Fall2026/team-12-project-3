@@ -15,11 +15,25 @@ const messages = {
   },
 } as const
 
+/**
+ * Returns the chart labels for a locale, falling back to English.
+ *
+ * @private
+ * @param {string} locale - Browser locale such as `en-US`.
+ * @returns {Object} Chart labels in the matching language.
+ */
 function getMessages(locale: string) {
   const language = locale.split('-')[0] as keyof typeof messages
   return messages[language] ?? messages.en
 }
 
+/**
+ * Formats a date as the `YYYY-MM-DD` value used by date inputs and API calls.
+ *
+ * @private
+ * @param {Date} date - Date to format in the user's local time zone.
+ * @returns {string} The date input value.
+ */
 function toDateInputValue(date: Date) {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -27,6 +41,12 @@ function toDateInputValue(date: Date) {
   return `${year}-${month}-${day}`
 }
 
+/**
+ * Returns the date range shown when the sales report first opens.
+ *
+ * @private
+ * @returns {DateRange} The last seven days, including today.
+ */
 function defaultDateRange(): DateRange {
   const end = new Date()
   const start = new Date(end)
@@ -34,6 +54,13 @@ function defaultDateRange(): DateRange {
   return { start: toDateInputValue(start), end: toDateInputValue(end) }
 }
 
+/**
+ * Lists every calendar day in a date range.
+ *
+ * @private
+ * @param {DateRange} range - Inclusive start and end dates in `YYYY-MM-DD` format.
+ * @returns {string[]} Each date in the range, in ascending order.
+ */
 function datesInRange(range: DateRange): string[] {
   const dates: string[] = []
   const current = new Date(`${range.start}T00:00:00`)
@@ -45,10 +72,26 @@ function datesInRange(range: DateRange): string[] {
   return dates
 }
 
+/**
+ * Formats a number as US dollars for a locale.
+ *
+ * @private
+ * @param {number} value - Amount in US dollars.
+ * @param {string} locale - Locale used for number formatting.
+ * @returns {string} The formatted currency amount.
+ */
 function currency(value: number, locale: string) {
   return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(value)
 }
 
+/**
+ * Formats a date for a compact chart axis label.
+ *
+ * @private
+ * @param {string} value - Date in `YYYY-MM-DD` format.
+ * @param {string} locale - Locale used for date formatting.
+ * @returns {string} The month and day.
+ */
 function shortDate(value: string, locale: string) {
   return new Date(`${value}T00:00:00`).toLocaleDateString(locale, {
     month: 'short',
@@ -56,6 +99,14 @@ function shortDate(value: string, locale: string) {
   })
 }
 
+/**
+ * Formats a date for screen readers and detailed displays.
+ *
+ * @private
+ * @param {string} value - Date in `YYYY-MM-DD` format.
+ * @param {string} locale - Locale used for date formatting.
+ * @returns {string} The full date with year, month name, and day.
+ */
 function accessibleDate(value: string, locale: string) {
   return new Date(`${value}T00:00:00`).toLocaleDateString(locale, {
     year: 'numeric',
@@ -64,6 +115,13 @@ function accessibleDate(value: string, locale: string) {
   })
 }
 
+/**
+ * Combines a report's daily item revenue into totals for the whole range.
+ *
+ * @private
+ * @param {SalesReportData} report - Revenue keyed by date, then by menu item name.
+ * @returns {ItemSales[]} Item totals sorted from highest to lowest revenue.
+ */
 function buildItemSales(report: SalesReportData): ItemSales[] {
   const totals: Record<string, number> = {}
   Object.values(report).forEach((items) => {
@@ -76,6 +134,19 @@ function buildItemSales(report: SalesReportData): ItemSales[] {
     .sort((a, b) => b.revenue - a.revenue)
 }
 
+/**
+ * Renders the interactive daily revenue chart with a selected-day breakdown and data table.
+ *
+ * Points can be focused or activated with the keyboard. The exact values are also available in a
+ * disclosure table for assistive technology and low-vision users.
+ *
+ * @private
+ * @component
+ * @param {Object} props - Component props.
+ * @param {DailySales[]} props.dailySales - Revenue and item sales per day, in ascending date order.
+ * @param {string} props.locale - Locale used for currency and date formatting.
+ * @returns {JSX.Element} The sales trend chart and its data table.
+ */
 function SalesTrendChart({ dailySales, locale }: { dailySales: DailySales[]; locale: string }) {
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const copy = getMessages(locale)
@@ -199,6 +270,16 @@ function SalesTrendChart({ dailySales, locale }: { dailySales: DailySales[]; loc
   )
 }
 
+/**
+ * Manager sales report with a date range, daily revenue trend, and top-selling items.
+ *
+ * Loads a default range of the last seven days on mount. Updating the range reloads the report and
+ * reports validation, loading, empty, and error states in context.
+ *
+ * @component
+ * @category Shared components
+ * @returns {JSX.Element} The sales report section.
+ */
 export default function SalesReport() {
   const locale = navigator.language || 'en-US'
   const [dates, setDates] = useState<DateRange>(defaultDateRange)
@@ -222,6 +303,11 @@ export default function SalesReport() {
     return () => { active = false }
   }, [loadedRange])
 
+  /**
+   * Validates the chosen date range and reloads the report for it.
+   *
+   * @param {FormEvent<HTMLFormElement>} event - Submit event from the date range form.
+   */
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (dates.start > dates.end) {

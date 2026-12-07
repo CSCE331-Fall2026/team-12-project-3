@@ -38,6 +38,14 @@ type InventoryRowProps = {
   onCancel: () => void
 }
 
+/**
+ * Returns the short label for an inventory unit.
+ *
+ * @private
+ * @param {string | undefined} unit - Unit reported by the backend, if any.
+ * @param {InventoryCategory} category - Storage category that holds the item.
+ * @returns {string} A short unit label such as `kg`, `L`, or `ea`.
+ */
 function displayUnit(unit: string | undefined, category: InventoryCategory) {
   if (category === 'UTENSILS') return 'ea'
 
@@ -53,6 +61,13 @@ function displayUnit(unit: string | undefined, category: InventoryCategory) {
   }
 }
 
+/**
+ * Classifies an item's stock level for display.
+ *
+ * @private
+ * @param {InventoryItem} item - Inventory item to classify.
+ * @returns {{ className: string, label: string }} The status style modifier and its text label.
+ */
 function inventoryStatus(item: InventoryItem) {
   if (item.quantity === undefined) {
     return { className: 'status-unavailable', label: 'Count unavailable' }
@@ -63,10 +78,36 @@ function inventoryStatus(item: InventoryItem) {
   return { className: 'status-ok', label: 'In stock' }
 }
 
+/**
+ * Builds the HTML id used to label an item's restock input.
+ *
+ * @private
+ * @param {InventoryCategory} category - Storage category of the item.
+ * @param {string} itemName - Inventory item name.
+ * @returns {string} A unique, kebab-case input id.
+ */
 function restockInputId(category: InventoryCategory, itemName: string) {
   return `restock-${category}-${itemName}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-')
 }
 
+/**
+ * Inline form for adding stock to an inventory item.
+ *
+ * Focuses the quantity input when it opens. The quantity is required, and save and cancel are disabled
+ * while a restock is being saved.
+ *
+ * @private
+ * @component
+ * @param {RestockFormProps} props - Component props.
+ * @param {InventoryItem} props.item - Item being restocked.
+ * @param {InventoryCategory} props.category - Storage category of the item.
+ * @param {string} props.quantity - Quantity entered by the manager.
+ * @param {boolean} props.restocking - Whether a restock request is in progress.
+ * @param {Function} props.onQuantityChange - Updates the entered quantity.
+ * @param {Function} props.onSave - Saves the entered quantity.
+ * @param {Function} props.onCancel - Closes the form without saving.
+ * @returns {JSX.Element} The restock form.
+ */
 function RestockForm({
   item,
   category,
@@ -83,6 +124,11 @@ function RestockForm({
     inputRef.current?.focus()
   }, [])
 
+  /**
+   * Submits the entered quantity for saving.
+   *
+   * @param {FormEvent<HTMLFormElement>} event - Submit event from the restock form.
+   */
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     onSave(item)
@@ -125,6 +171,27 @@ function RestockForm({
   )
 }
 
+/**
+ * One inventory table row with stock, threshold, status, and forecast details.
+ *
+ * Shows the inline restock form while the row is being edited and returns focus to the Add button when
+ * editing ends.
+ *
+ * @private
+ * @component
+ * @param {InventoryRowProps} props - Component props.
+ * @param {InventoryItem} props.item - Inventory item shown by the row.
+ * @param {number | undefined} props.daysUntilRestock - Predicted days until restock, if available.
+ * @param {InventoryCategory} props.category - Storage category of the item.
+ * @param {string | null} props.editingItem - Name of the item being restocked, or `null`.
+ * @param {string} props.restockQuantity - Quantity entered in the restock form.
+ * @param {boolean} props.restocking - Whether a restock request is in progress.
+ * @param {Function} props.onEdit - Opens restocking for an item.
+ * @param {Function} props.onQuantityChange - Updates the entered quantity.
+ * @param {Function} props.onSave - Saves the entered quantity.
+ * @param {Function} props.onCancel - Closes the restock form without saving.
+ * @returns {JSX.Element} The inventory table row.
+ */
 function InventoryRow({
   item,
   daysUntilRestock,
@@ -196,6 +263,28 @@ function InventoryRow({
   )
 }
 
+/**
+ * Inventory table for the selected storage category.
+ *
+ * Lists each item's on-hand amount, restock threshold, and status, plus the predicted days until
+ * restock for food and supply categories. Managers can restock an item inline. Utensils omit the
+ * forecast column, and an empty table reports that no items were found.
+ *
+ * @component
+ * @category Inventory components
+ * @param {Object} props - Component props.
+ * @param {InventoryItem[]} props.items - Items in the selected category.
+ * @param {Record<string, number>} props.forecasts - Days until restock keyed by item name.
+ * @param {InventoryCategory} props.category - Storage category currently displayed.
+ * @param {string | null} props.editingItem - Name of the item being restocked, or `null`.
+ * @param {string} props.restockQuantity - Quantity entered in the restock form.
+ * @param {boolean} props.restocking - Whether a restock request is in progress.
+ * @param {Function} props.onEdit - Opens restocking for an item.
+ * @param {Function} props.onQuantityChange - Updates the entered quantity.
+ * @param {Function} props.onSave - Saves the entered quantity.
+ * @param {Function} props.onCancel - Closes the restock form without saving.
+ * @returns {JSX.Element} The inventory table.
+ */
 export default function InventoryTable({
   items,
   forecasts,
