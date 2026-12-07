@@ -1,5 +1,8 @@
 import { customerMenuCategories } from '../../types'
 import type { MenuCategory } from '../../types'
+import { translate, useLanguage } from '../../i18n'
+
+const categoryKeys = { POPULAR: 'popular', ENTREE: 'entrees', SIDE: 'sides', APPETIZER: 'appetizers', DRINK: 'drinks' } as const
 
 type CategoryTabsProps = {
   category: MenuCategory
@@ -7,8 +10,9 @@ type CategoryTabsProps = {
 }
 
 export default function CategoryTabs({ category, onSelect }: CategoryTabsProps) {
+  const language = useLanguage()
   return (
-    <nav className="customer-tabs" aria-label="Menu categories">
+    <nav className="customer-tabs" aria-label={translate(language, 'menuCategories')}>
       {customerMenuCategories.map((entry) => {
         const isActive = category === entry.id
         return (
@@ -19,7 +23,7 @@ export default function CategoryTabs({ category, onSelect }: CategoryTabsProps) 
             aria-pressed={isActive}
             onClick={() => onSelect(entry.id)}
           >
-            {entry.label}
+            {translate(language, categoryKeys[entry.id])}
           </button>
         )
       })}
